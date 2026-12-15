@@ -6,3 +6,4 @@ dist-web/
 sync-key.txt
 .wrangler/
 node_modules/
+js/sync-preset.json

@@ -21,6 +21,12 @@ Write-Host '1/7 Chep giao dien web vao assets...'
 foreach ($f in @('index.html', 'manifest.webmanifest')) { Copy-Item (Join-Path $root $f) "$out\assets\www\" }
 foreach ($d in @('css', 'js', 'img', 'icons')) { Copy-Item (Join-Path $root $d) "$out\assets\www\$d" -Recurse }
 # giọng AI thu sẵn (tools/make-voices.py): chỉ chép khi đã có
+# mã đồng bộ (sync-key.txt, không lên GitHub) → app tự bật đồng bộ khi cài
+$sk = Join-Path $root 'sync-key.txt'
+if (Test-Path $sk) {
+  $key = (Get-Content $sk -Raw).Trim()
+  [IO.File]::WriteAllText("$out\assets\www\js\sync-preset.json", '{"key":"' + $key + '"}', (New-Object Text.UTF8Encoding $false))
+}
 $vm = Join-Path $root 'audio\manifest.json'
 if (Test-Path $vm) {
   New-Item -ItemType Directory -Force "$out\assets\www\audio" | Out-Null

@@ -157,7 +157,27 @@
   setInterval(() => { if (document.visibilityState === 'visible') sync({ render: safeToRender() }); }, 3 * 60 * 1000);
   // chỉ vẽ lại màn hình khi không đang làm bài (tránh mất câu đang chọn)
   function safeToRender() { return !document.querySelector('.test-bar, [data-in-progress]') && !['unit', 'review'].includes(A.route()) && !/^(listening|reading|speaking|writing|practice)/.test(A.route()); }
-  window.addEventListener('DOMContentLoaded', () => setTimeout(() => sync({ render: true }), 300));
+  /* Bật đồng bộ không cần gõ mã:
+     - link #/settings?sync=<mã> (mở 1 lần trên laptop, mã tự xóa khỏi thanh địa chỉ)
+     - app Android: script build ghi mã từ sync-key.txt vào js/sync-preset.json (không có trên web/GitHub) */
+  function presetFromLink() {
+    const m = /[?&]sync=([a-z0-9-]{12,})/i.exec(location.hash);
+    if (!m) return false;
+    if (cfg().key !== m[1].toLowerCase()) setCfg({ key: m[1].toLowerCase(), ver: 0, at: 0 });
+    history.replaceState(null, '', location.pathname + location.hash.replace(/([?&])sync=[^&]*&?/, '$1').replace(/[?&]$/, ''));
+    A.toast('Đã bật đồng bộ trên máy này');
+    return true;
+  }
+  async function presetFromApp() {
+    if (cfg().key || !window.AndroidBridge || localStorage.getItem('toeic-sync-off')) return;
+    try {
+      const r = await fetch('js/sync-preset.json');
+      if (!r.ok) return;
+      const j = await r.json();
+      if (j && typeof j.key === 'string' && j.key.length >= 12) { setCfg({ key: j.key.toLowerCase(), ver: 0, at: 0 }); A.toast('Đã bật đồng bộ'); }
+    } catch (e) { /* bản build không kèm mã */ }
+  }
+  window.addEventListener('DOMContentLoaded', () => setTimeout(async () => { const had = !!cfg().key; presetFromLink(); await presetFromApp(); if (!had && cfg().key) A.render(); sync({ render: true }); }, 300));
 
   /* ---------- giao diện trong mục Sao lưu ---------- */
   const orig = A.views.settings;
@@ -184,14 +204,14 @@
     const el = ev.target.closest('[data-action]');
     if (!el) return;
     if (el.dataset.action === 'sync-now') sync({ render: true, toast: true });
-    if (el.dataset.action === 'sync-off') { localStorage.removeItem(CFG); lastMsg = ''; A.render(); A.toast('Đã tắt đồng bộ trên máy này (dữ liệu trên máy vẫn giữ)'); }
+    if (el.dataset.action === 'sync-off') { localStorage.removeItem(CFG); localStorage.setItem('toeic-sync-off', '1'); lastMsg = ''; A.render(); A.toast('Đã tắt đồng bộ trên máy này (dữ liệu trên máy vẫn giữ)'); }
   });
   document.addEventListener('submit', (ev) => {
     if (ev.target.dataset.form !== 'sync-key') return;
     ev.preventDefault();
     const key = new FormData(ev.target).get('key').trim().toLowerCase();
     if (key.length < 12) { A.toast('Mã quá ngắn'); return; }
-    setCfg({ key, ver: 0, at: 0 });
+    setCfg({ key, ver: 0, at: 0 }); localStorage.removeItem('toeic-sync-off');
     A.render();
     sync({ render: true, toast: true });
   });
