@@ -456,3 +456,34 @@ ol.shadow { padding-left: 20px; line-height: 1.9; }
   .ms { grid-template-columns: 1fr; gap: 10px; }
   .ms-score { border-right: 0; padding: 0; display: flex; align-items: baseline; gap: 10px; }
 }
+.ms-days { display: grid; grid-template-columns: 88px minmax(0, 1fr); gap: 6px 12px; margin: 12px 0 4px; font-size: .92rem; }
+.ms-days dt { font-weight: 600; color: var(--muted); font-size: .8rem; text-transform: uppercase; letter-spacing: .03em; padding-top: 2px; }
+.ms-days dd { margin: 0; }
+@media (max-width: 600px) { .ms-days { grid-template-columns: 1fr; gap: 2px; } .ms-days dd { margin-bottom: 8px; } }
+
+/* Tra từ khi làm bài */
+#lookup {
+  position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); z-index: 40;
+  width: min(560px, calc(100vw - 24px)); max-height: 60vh; overflow-y: auto;
+  background: var(--surface); border: 1px solid var(--line-2); border-radius: var(--radius);
+  box-shadow: 0 8px 28px #18212f26; padding: 14px 16px;
+}
+.lk-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; margin-bottom: 4px; }
+.lk-word { font-size: 1.15rem; font-weight: 650; letter-spacing: -.01em; }
+.lk-pos { font-size: .78rem; color: var(--muted); font-style: italic; }
+.lk-x { background: none; border: 0; font-size: 1.4rem; line-height: 1; color: var(--muted); cursor: pointer; padding: 0 4px; }
+.lk-x:hover { color: var(--ink); }
+.lk-mean { font-size: 1rem; color: var(--ink); margin-bottom: 4px; }
+.lk-sub { font-size: .85rem; color: var(--muted); margin-top: 2px; }
+.lk-sent { border-top: 1px solid var(--line); margin-top: 10px; padding-top: 8px; font-size: .92rem; }
+.lk-actions { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 12px; }
+.lk-mem { margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--line); font-size: .85rem; color: var(--ink-2); }
+.seen-word { text-decoration: underline dotted var(--navy); text-decoration-thickness: 1.5px; text-underline-offset: 3px; }
+
+/* Transcript tương tác */
+.tscript { margin-top: 8px; }
+.tscript .toolbar { margin: 8px 0 4px; }
+.ts-line { padding: 6px 10px; border-radius: var(--r-sm); cursor: pointer; line-height: 1.6; border-left: 2px solid transparent; }
+.ts-line:hover { background: var(--subtle); }
+.ts-line.is-playing { background: var(--navy-soft); border-left-color: var(--navy); }
+.ts-who { display: inline-block; min-width: 64px; font-size: .75rem; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .03em; }

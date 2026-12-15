@@ -293,7 +293,7 @@
         ${g.title || g.audio ? `<div class="card-head"><h3>${esc(g.title || g.label || (g.hide ? `Câu ${n + 1}` : 'Đoạn nghe'))}</h3>${g.audio ? `<button class="btn btn-sm" data-action="pt-play" data-g="${gi}">▶ Nghe</button>` : ''}</div>` : ''}
         ${g.photo ? K.photoFig(g.photo) : ''}${g.scene && ts.submitted ? `<div class="scene small">Mô tả ảnh: ${esc(g.scene)}</div>` : ''}
         ${passage}${qs}
-        ${ts.submitted && g.transcript && !g.hide ? `<details><summary>Transcript</summary><div class="tpl"><pre>${esc(g.transcript)}</pre></div></details>` : ''}
+        ${ts.submitted && g.audio && !g.photo ? `<details ${g.hide ? '' : 'open'}><summary>Transcript tương tác</summary>${K.transcriptBox(g.audio)}</details>` : ''}
       </section>`;
     }).join('');
     const ok = ts.submitted && ts.score >= ts.need;
@@ -320,6 +320,7 @@
     </section>` + (prevExtra ? prevExtra() : '');
   };
   A.navGroup.unit = 'path';
+  A.pathKit = { vocabQs, isPassed, status, ensure, get, current, needOf };
 
   /* ---------- sự kiện ---------- */
   document.addEventListener('click', (ev) => {

@@ -11,7 +11,7 @@ window.PLAN = {
   /* Cột mốc dài hạn tới 990. Mốc 1 = lộ trình 20 tuần hiện tại; các mốc sau là khung, kế hoạch chi tiết đặt sau. */
   milestones: [
     {
-      id: 'm650', lr: 650, l: 350, r: 300, sw: '120–140', time: '20 tuần (11/12/2026 – 29/04/2027)', plan: 'roadmap',
+      id: 'm650', lr: 650, l: 350, r: 300, sw: '120–140', time: '20 tuần (11/12/2026 – 29/04/2027)', link: 'roadmap',
       title: 'Nền tảng vững',
       can: 'Nghe hiểu ý chính hội thoại công sở; làm chắc Part 5 ngữ pháp cơ bản; đọc hết đề trong 75 phút dù chưa đúng hết.',
       skills: ['Ngữ pháp lõi: từ loại, thì, hòa hợp chủ-vị, liên từ, mệnh đề quan hệ, câu điều kiện', '600 từ TOEIC cốt lõi + collocation', 'Part 1–2 ≥ 80%, Part 5 ≥ 70%', 'Chiến thuật đọc trước câu hỏi Part 3–4, skim/scan Part 7'],
@@ -19,6 +19,36 @@ window.PLAN = {
     },
     {
       id: 'm800', lr: 800, l: 420, r: 380, sw: '150–160', time: 'ước tính 3–4 tháng sau mốc 1',
+      plan: {
+        weeks: 14, start: '2027-05-03', perDay: '90–100 phút/ngày, 6 ngày/tuần',
+        rhythm: [
+          ['Thứ 2–4', 'Ca 1 (45 phút) kỹ năng chính của giai đoạn · Ca 2 (45 phút) Part 5 + từ vựng + sổ lỗi'],
+          ['Thứ 5', 'Speaking & Writing 60 phút: Q11 Speaking (nêu ý kiến) + 1 bài luận Q8 Writing'],
+          ['Thứ 6', 'Ca 1 kỹ năng chính · Ca 2 ôn thẻ từ đến hạn + chép chính tả 1 đoạn'],
+          ['Thứ 7', 'Mini test bấm giờ (Listening 45 phút hoặc Reading 75 phút) + chấm và ghi lỗi'],
+          ['Chủ nhật', 'Nghỉ, hoặc chỉ ôn thẻ từ 15 phút']
+        ],
+        blocks: [
+          { w: [1, 4], title: 'Listening chiều sâu (Part 3–4)',
+            focus: 'Câu suy luận và ý định người nói (“What does the man imply…”, “Why does the woman say…”), câu có biểu đồ, đọc trước 3 câu hỏi trong 8 giây.',
+            ca1: '2 bộ Part 3 (6 hội thoại) + 1 bộ Part 4 (3 bài nói) đề ETS, làm xong mới đọc transcript.',
+            ca2: 'Part 5: 30 câu bấm 10 phút; 30 từ mới theo chủ đề; ghi lỗi vào sổ.',
+            weekend: 'Thứ 7: Listening 100 câu (45 phút), phân tích mọi câu sai theo transcript.',
+            outputs: ['Part 3–4 đúng ≥ 75% trên 2 bộ đề liên tiếp', 'Chép chính tả xong 20 đoạn Part 3–4', 'Sổ paraphrase ≥ 150 cặp', 'Nạp thêm 400 từ (tổng khoảng 1.000)'] },
+          { w: [5, 9], title: 'Reading tốc độ (Part 6–7)',
+            focus: 'Part 6 câu chèn câu, Part 7 đoạn đôi/ba, câu NOT true, câu hỏi từ đồng nghĩa (“closest in meaning to”).',
+            ca1: 'Part 7: 2 đoạn đơn + 1 bộ đoạn đôi/ba, bấm giờ 1 phút/câu.',
+            ca2: 'Part 6: 4 đoạn; Part 5 từ vựng gần nghĩa 30 câu; giới từ đi theo cụm.',
+            weekend: 'Thứ 7: Reading 100 câu (75 phút), ghi thời gian làm từng phần.',
+            outputs: ['Part 7 (54 câu) xong trong ≤ 55 phút', 'Part 6 đúng ≥ 80%', 'Part 5 đúng ≥ 85% trong ≤ 10 phút', 'Nạp thêm 500 từ (tổng khoảng 1.500)'] },
+          { w: [10, 14], title: 'Luyện đề và vá lỗ hổng',
+            focus: 'Mỗi tuần 2 đề full 120 phút; những ngày còn lại phân tích và luyện lại phần yếu nhất của đề gần nhất.',
+            ca1: 'Thứ 3: đề full. Các ngày khác: luyện lại Part có tỉ lệ sai cao nhất.',
+            ca2: 'Ôn sổ lỗi + sổ paraphrase; thẻ từ đến hạn.',
+            weekend: 'Thứ 7: đề full thứ hai trong tuần, ghi điểm vào mục Điểm thi thử.',
+            outputs: ['Làm 8 đề full, đều ghi vào mục Điểm thi thử', '3 đề liên tiếp ≥ 800 (Listening ≥ 420, Reading ≥ 380)', 'Speaking & Writing thi thử ≥ 150 mỗi kỹ năng', 'Đăng ký thi chính thức (nếu cần chứng chỉ)'] }
+        ]
+      },
       title: 'Thành thạo công sở',
       can: 'Bắt được chi tiết, số liệu và ý định người nói ở Part 3–4; làm Part 7 kịp giờ, đúng phần lớn câu suy luận.',
       skills: ['Part 3–4: câu hỏi suy luận, “What does the man imply…”, câu có biểu đồ', 'Part 5–6: từ vựng gần nghĩa, giới từ theo cụm, câu chèn câu (Part 6)', 'Part 7: đoạn đôi/ba, câu NOT true, câu từ đồng nghĩa', 'Mở rộng lên ~1.500 từ; nghe nhiều giọng Anh, Úc, Canada'],
@@ -26,6 +56,36 @@ window.PLAN = {
     },
     {
       id: 'm900', lr: 900, l: 465, r: 435, sw: '170–180', time: 'ước tính 3–4 tháng sau mốc 2',
+      plan: {
+        weeks: 14, perDay: '100–120 phút/ngày, 6 ngày/tuần',
+        rhythm: [
+          ['Thứ 2–4', 'Ca 1 (50 phút) kỹ năng chính · Ca 2 (50 phút) Part 5 tốc độ + từ vựng nâng cao'],
+          ['Thứ 5', 'Speaking & Writing 60 phút: Q11 + Q8, tập dùng từ nối và ví dụ cụ thể'],
+          ['Thứ 6', 'Chép chính tả đoạn dài (giọng Anh/Úc) + ôn sổ bẫy'],
+          ['Thứ 7', 'Đề full 120 phút + phân tích 100% câu, kể cả câu đúng nhờ đoán'],
+          ['Chủ nhật', 'Nghỉ, hoặc nghe podcast công sở tiếng Anh 20 phút']
+        ],
+        blocks: [
+          { w: [1, 4], title: 'Listening chính xác tuyệt đối',
+            focus: 'Nghe tốc độ 1.1–1.25×, giọng Anh, Úc, Canada; nhận ra bẫy từ đồng âm, từ lặp lại và phương án “đúng nhưng không trả lời câu hỏi”.',
+            ca1: '1 bộ Part 3 + 1 bộ Part 4 ở tốc độ 1.1×; chép chính tả toàn bộ 1 bài Part 4.',
+            ca2: 'Part 2: 25 câu khó (câu hỏi gián tiếp, câu trả lời vòng); ghi bẫy vào sổ.',
+            weekend: 'Thứ 7: đề full; mục tiêu Listening ≥ 460.',
+            outputs: ['Listening 100 câu đúng ≥ 90% hai lần liên tiếp', 'Chép chính tả xong 30 bài Part 4', 'Sổ bẫy âm và bẫy ý ≥ 100 mục', 'Part 2 sai ≤ 2 câu/đề'] },
+          { w: [5, 9], title: 'Reading nhanh và chắc',
+            focus: 'Part 5 dưới 15 giây/câu; Part 7 đọc lướt cấu trúc đoạn trước rồi mới trả lời; bộ đoạn ba ≤ 6 phút.',
+            ca1: 'Part 7: 2 bộ đoạn đôi/ba bấm giờ chặt + 3 đoạn đơn.',
+            ca2: 'Part 5: 40 câu trong 10 phút; collocation nâng cao, thành ngữ công sở.',
+            weekend: 'Thứ 7: đề full; mục tiêu Reading ≥ 430 và làm xong trong ≤ 70 phút.',
+            outputs: ['Part 5 (30 câu) xong trong ≤ 7,5 phút, đúng ≥ 93%', 'Reading 100 câu xong trong ≤ 70 phút', 'Part 7 đúng ≥ 90%', 'Nạp thêm 1.000 từ (tổng khoảng 2.500)'] },
+          { w: [10, 14], title: 'Ổn định ở mức 900',
+            focus: '2–3 đề full mỗi tuần; phân tích kỹ từng câu kể cả câu đúng; luyện lại ngay phần tụt điểm.',
+            ca1: 'Đề full vào Thứ 3 và Thứ 7; ngày còn lại luyện Part yếu nhất.',
+            ca2: 'Ôn sổ lỗi và sổ bẫy; không học từ mới, chỉ ôn.',
+            weekend: 'Thứ 7: đề full, ghi điểm.',
+            outputs: ['Làm 10 đề full, đều ghi điểm', '3 đề liên tiếp ≥ 900', 'Không Part nào đúng dưới 85%', 'Speaking & Writing thi thử ≥ 170 mỗi kỹ năng'] }
+        ]
+      },
       title: 'Nâng cao',
       can: 'Sai không quá 15 câu toàn đề; còn dư 5–10 phút ở Reading để soát lại.',
       skills: ['Bẫy paraphrase và phương án “đúng nhưng không trả lời câu hỏi”', 'Part 5 dưới 15 giây/câu; Part 7 đọc lướt toàn đoạn rồi mới chọn', 'Từ vựng học thuật–kinh doanh ~2.500 từ, thành ngữ công sở', 'Nghe tốc độ 1.1–1.25×, chép chính tả đoạn dài'],
@@ -33,6 +93,36 @@ window.PLAN = {
     },
     {
       id: 'm990', lr: 990, l: 495, r: 495, sw: '190–200', time: 'ước tính 3–6 tháng sau mốc 3',
+      plan: {
+        weeks: 16, perDay: '120 phút/ngày, 6 ngày/tuần',
+        rhythm: [
+          ['Thứ 2–4', 'Ca 1 (60 phút) đề khó/đề mới nhất · Ca 2 (60 phút) phân tích và sổ lỗi mức từng câu'],
+          ['Thứ 5', 'Speaking & Writing 60 phút (giữ phong độ)'],
+          ['Thứ 6', 'Ôn toàn bộ sổ lỗi; luyện lại đúng những dạng từng sai'],
+          ['Thứ 7', 'Đề full theo giờ thi thật (sáng) + soát quy trình'],
+          ['Chủ nhật', 'Nghỉ hoàn toàn']
+        ],
+        blocks: [
+          { w: [1, 6], title: 'Không sai do bất cẩn',
+            focus: 'Mỗi lỗi phải có quy tắc và ví dụ chống tái phạm; dùng đề ETS mới nhất và đề khó; luyện quy trình soát cố định cho từng Part.',
+            ca1: 'Nửa đề (Listening hoặc Reading) bằng đề khó; ghi lại câu phân vân dù đúng.',
+            ca2: 'Phân tích 100% câu: vì sao đáp án đúng, vì sao 3 đáp án còn lại sai.',
+            weekend: 'Thứ 7: đề full; đếm số câu sai do bất cẩn.',
+            outputs: ['Sai ≤ 5 câu mỗi đề trong 3 đề liên tiếp', 'Sổ lỗi: mọi mục đều có quy tắc + ví dụ', 'Không còn câu sai do bất cẩn trong 2 đề liên tiếp'] },
+          { w: [7, 12], title: 'Sức bền và tốc độ',
+            focus: 'Làm 2 đề liên tiếp (4 giờ) để giữ độ chính xác khi mệt; Reading xong trong 65 phút, dành 10 phút soát.',
+            ca1: 'Đề full; Reading bấm 65 phút.',
+            ca2: 'Soát lại Part 5–6 trong 10 phút còn lại; luyện lại dạng sai.',
+            weekend: 'Thứ 7: 2 đề liên tiếp (nghỉ 15 phút giữa hai đề).',
+            outputs: ['Reading xong trong ≤ 65 phút ở 5 đề liên tiếp', '2 đề liên tiếp, mỗi đề sai ≤ 3 câu', 'Listening ≥ 490 ở 3 đề liên tiếp'] },
+          { w: [13, 16], title: 'Mô phỏng thi thật',
+            focus: 'Làm đề đúng khung giờ thi thật, cùng thời gian ngủ và ăn; giữ nhịp, không học thêm kiến thức mới.',
+            ca1: 'Thứ 3 và Thứ 7: đề full theo giờ thi.',
+            ca2: 'Chỉ ôn sổ lỗi và thẻ từ khó.',
+            weekend: 'Tuần 16: thi chính thức.',
+            outputs: ['2 đề thi thử liên tiếp đạt 990 (hoặc ≥ 975)', 'Đăng ký và thi chính thức', 'Ghi điểm chính thức vào mục Điểm thi thử'] }
+        ]
+      },
       title: 'Tuyệt đối',
       can: 'Sai tối đa 2–3 câu mỗi phần (thang quy đổi cho phép), không sai do bất cẩn.',
       skills: ['Sổ lỗi đến mức từng câu: mỗi lỗi phải có quy tắc và ví dụ chống tái phạm', 'Luyện đề ETS mới nhất, phân tích 100% câu kể cả câu đúng', 'Quản lý thời gian chặt: Reading xong trong 65 phút', 'Duy trì độ chính xác khi mệt: làm 2 đề liên tiếp'],

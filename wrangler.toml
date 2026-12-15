@@ -6,3 +6,6 @@ compatibility_date = "2026-12-01"
 [[kv_namespaces]]
 binding = "TOEIC_SYNC"
 id = "34cad5efac914aeb8bb57823b9ae6866"
+
+[ai]
+binding = "AI"

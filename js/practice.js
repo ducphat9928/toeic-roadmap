@@ -87,6 +87,7 @@
   let playToken = 0;
   async function playSeq(items) {
     stopSpeak();
+    tsTok++;
     const tok = ++playToken;
     for (const it of items) {
       if (tok !== playToken) return;
@@ -95,7 +96,43 @@
       await pause(it.gap ?? 450);
     }
   }
-  const speedSelect = () => `<label class="inline">Tốc độ đọc <select data-action="tts-rate">${[0.8, 0.9, 0.95, 1, 1.1].map((r) => `<option value="${r}" ${r === rate ? 'selected' : ''}>${r}x</option>`).join('')}</select></label>`;
+  /* ---------- transcript tương tác: chạm câu để nghe lại, câu đang đọc được tô sáng ---------- */
+  const TS = new Map(); let tsSeq = 0, tsTok = 0;
+  function transcriptBox(audio) {
+    if (!audio || !audio.length) return '';
+    const id = 'ts' + (++tsSeq);
+    const lines = audio.flatMap((it) => (it.text.length > 140 ? it.text.split(/(?<=[.!?])\s+/).map((t) => Object.assign({}, it, { text: t, gap: 250 })) : [it]));
+    const talk = new Set(lines.map((l) => l.g)).size > 1 && lines.every((l) => l.g === 'M' || l.g === 'W');
+    TS.set(id, lines);
+    return `<div class="tscript" data-ts="${id}">
+      <div class="toolbar"><button class="btn btn-sm btn-ghost" data-action="ts-all" data-id="${id}">Phát lại toàn bộ</button><button class="btn btn-sm btn-ghost" data-action="ts-stop">Dừng</button>${speedSelect()}</div>
+      <p class="muted small">Chạm vào một câu để nghe lại riêng câu đó. Nhấn giữ hoặc bấm đúp vào từ để tra nghĩa.</p>
+      ${lines.map((l, i) => `<div class="ts-line" data-action="ts-line" data-id="${id}" data-i="${i}">${talk ? `<span class="ts-who">${l.g === 'M' ? 'Man' : 'Woman'}</span>` : ''}${esc(l.text)}</div>`).join('')}
+    </div>`;
+  }
+  function tsMark(id, i) { document.querySelectorAll(`[data-ts="${id}"] .ts-line`).forEach((el, k) => el.classList.toggle('is-playing', k === i)); }
+  async function tsPlay(id, from, to) {
+    stopSpeak(); playToken++;
+    const tok = ++tsTok, lines = TS.get(id) || [];
+    for (let i = from; i < Math.min(to, lines.length); i++) {
+      if (tok !== tsTok) return;
+      tsMark(id, i);
+      await speak(lines[i].text, lines[i].g, lines[i].seed || 0);
+      if (tok !== tsTok) return;
+      await pause(to - from > 1 ? (lines[i].gap ?? 350) : 0);
+    }
+    if (tok === tsTok) tsMark(id, -1);
+  }
+  document.addEventListener('click', (ev) => {
+    const el = ev.target.closest('[data-action^="ts-"]');
+    if (!el || el.dataset.action === 'tts-rate') return;
+    if (window.getSelection && String(window.getSelection()).trim()) return; // đang bôi chọn để tra từ
+    const a = el.dataset.action;
+    if (a === 'ts-line') tsPlay(el.dataset.id, +el.dataset.i, +el.dataset.i + 1);
+    else if (a === 'ts-all') tsPlay(el.dataset.id, 0, Infinity);
+    else if (a === 'ts-stop') { tsTok++; stopSpeak(); document.querySelectorAll('.ts-line.is-playing').forEach((x) => x.classList.remove('is-playing')); }
+  });
+  const speedSelect = () => `<label class="inline">Tốc độ đọc <select data-action="tts-rate">${[0.75, 0.85, 0.95, 1, 1.1, 1.25].map((r) => `<option value="${r}" ${r === rate ? 'selected' : ''}>${r}x</option>`).join('')}</select></label>`;
 
   /* =================== Kiểm tra ngữ pháp (luật) =================== */
   const BASE_ED = new Set(['need', 'feed', 'speed', 'proceed', 'succeed', 'exceed', 'bleed', 'breed', 'seed', 'shed', 'wed', 'embed', 'heed', 'bed', 'shred', 'weed', 'red']);
@@ -368,7 +405,7 @@
         ${g.photo ? photoFig(g.photo) : ''}
         ${g.scene && ls.submitted ? `<div class="scene small">Mô tả ảnh: ${esc(g.scene)}</div>` : ''}
         ${qs}
-        ${ls.submitted && g.transcript ? `<details><summary>Transcript</summary><div class="tpl"><pre>${esc(g.transcript)}</pre></div></details>` : ''}
+        ${ls.submitted && g.audio ? `<details open><summary>Transcript tương tác</summary>${transcriptBox(g.audio)}</details>` : ''}
       </section>`;
     }).join('');
     return `<h1 class="page-title">Listening ${titles[part]}</h1>
@@ -824,13 +861,13 @@
       <a class="lesson-item is-next" href="#/lesson?id=${nx.id}"><span class="badge badge-todo">Tháng ${nx.month} · ${esc(nx.skill)}</span><b>${esc(nx.title)}</b>
       <small>${lessonProgress(nx).total} câu luyện xen kẽ công thức</small></a></section>` : '';
   };
-  A.navGroup = { listen: 'practice', read: 'practice', speak: 'practice', write: 'practice', lesson: 'lessons' };
+  A.navGroup = { listen: 'practice', read: 'practice', speak: 'practice', write: 'practice', lesson: 'lessons', milestone: 'milestones' };
   A.grader = { grammarCheck, gradeQ1, gradeQ6, gradeQ8, readAccuracy };
   /* Bộ công cụ dùng chung cho lộ trình qua cửa (path.js) */
   /* Hai nghĩa tiếng Việt có trùng ý không (để không đưa 2 đáp án đúng vào câu trắc nghiệm từ vựng) */
   const senses = (m) => String(m).toLowerCase().replace(/\(.*?\)/g, '').split(/[;,/]/).map((x) => x.trim()).filter(Boolean);
   const sameSense = (a, b) => { const x = senses(a), y = senses(b); return x.some((p) => y.some((q) => p === q || (p.length > 3 && q.includes(p)) || (q.length > 3 && p.includes(q)))); };
-  A.kit = { sameSense, playSeq, stopSpeak, shuffle, pick, shuffleOpts, photoFig, speedSelect, LET, pctOf, mmss, readAccuracy, nextLesson };
+  A.kit = { transcriptBox, sameSense, playSeq, stopSpeak, shuffle, pick, shuffleOpts, photoFig, speedSelect, LET, pctOf, mmss, readAccuracy, nextLesson };
 
   /* =================== Sự kiện =================== */
   function wrongToErrors(state_, groups, skill, part) {

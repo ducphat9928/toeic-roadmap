@@ -212,38 +212,108 @@
       <section class="card"><h2>Đếm ngược kỳ thi</h2><div class="stats">${exams}</div></section>`;
   };
 
+  /* ---------- cột mốc tới 990 ---------- */
+  const nextMonday = (d) => { const x = new Date(d + 'T00:00:00'); const k = (8 - x.getDay()) % 7 || 7; return addDays(d, k); };
+  function msDates() { // ngày bắt đầu/kết thúc từng mốc; mốc sau nối tiếp mốc trước, có thể tự đặt lại
+    const out = {}; let prevEnd = P.end;
+    P.milestones.forEach((m) => {
+      if (!m.plan) { out[m.id] = { start: P.start, end: P.end }; prevEnd = P.end; return; }
+      const start = (state.msStart || {})[m.id] || m.plan.start || nextMonday(prevEnd);
+      const end = addDays(start, m.plan.weeks * 7 - 1);
+      out[m.id] = { start, end }; prevEnd = end;
+    });
+    return out;
+  }
+  function msProgress(m) {
+    if (m.plan) {
+      let done = 0, total = 0;
+      m.plan.blocks.forEach((b, bi) => b.outputs.forEach((_, oi) => { total++; if (state.deliverables[`${m.id}-${bi}-${oi}`]) done++; }));
+      return { done, total, text: `Đầu ra đã đạt: ${done}/${total}` };
+    }
+    const units = (window.PATHDATA && window.PATHDATA.units) || [];
+    const passed = units.filter((u) => state.path[u.id] && state.path[u.id].passed).length;
+    let od = 0, ot = 0;
+    P.phases.forEach((ph) => ph.outputs.forEach((_, j) => { ot++; if (state.deliverables[`m${ph.month}-${j}`]) od++; }));
+    return { done: passed + od, total: units.length + ot, text: `Lộ trình qua cửa: ${passed}/${units.length} bài · Đầu ra 5 tháng: ${od}/${ot}` };
+  }
+  const bestLR = () => state.scores.filter((s) => s.type === 'LR').reduce((m, s) => Math.max(m, s.a + s.b), 0);
+  const bestLROfficial = () => state.scores.filter((s) => s.type === 'LR' && s.kind === 'Chính thức').reduce((m, s) => Math.max(m, s.a + s.b), 0);
+
   views.milestones = function () {
-    const lr = state.scores.filter((s) => s.type === 'LR');
-    const best = lr.reduce((m, s) => Math.max(m, s.a + s.b), 0);
-    const bestOff = lr.filter((s) => s.kind === 'Chính thức').reduce((m, s) => Math.max(m, s.a + s.b), 0);
-    const M = P.milestones;
+    const best = bestLR(), bestOff = bestLROfficial(), M = P.milestones, D = msDates(), t = today();
     const cur = M.findIndex((m) => best < m.lr);
     const steps = M.map((m, i) => {
-      const done = best >= m.lr, isCur = i === cur;
-      const prev = i ? M[i - 1].lr : 0;
-      const pc = done ? 100 : Math.max(0, Math.min(100, Math.round(((best - prev) / (m.lr - prev)) * 100)));
+      const done = best >= m.lr, isCur = i === cur, pr = msProgress(m), d = D[m.id];
       const badge = done ? `<span class="badge badge-done">Đã đạt${bestOff >= m.lr ? ' · chính thức' : ' · thi thử'}</span>`
         : isCur ? '<span class="badge badge-active">Đang hướng tới</span>' : '<span class="badge badge-todo">Sau này</span>';
-      const plan = m.plan ? `<a class="btn btn-sm" href="#/${m.plan}">Xem kế hoạch 20 tuần</a>`
-        : '<span class="muted small">Kế hoạch học chi tiết: sẽ đặt khi đạt mốc trước.</span>';
+      const link = m.link ? `#/${m.link}` : `#/milestone?id=${m.id}`;
       return `<section class="card ms ${isCur ? 'is-current' : ''} ${done ? 'is-done' : ''}">
         <div class="ms-score"><div class="ms-num">${m.lr}</div><div class="muted small">L ${m.l} · R ${m.r}</div></div>
         <div class="ms-main">
           <div class="ms-head"><span class="eyebrow">Mốc ${i + 1}</span>${badge}</div>
           <h2>${esc(m.title)}</h2>
-          <p class="muted small">${esc(m.time)} · Speaking & Writing đi kèm: ${esc(m.sw)}</p>
-          ${!done && (isCur || best > prev) ? `<div class="bar"><i style="width:${pc}%"></i></div>` : ''}
+          <p class="muted small">${m.plan ? `${m.plan.weeks} tuần · ${fmt(d.start)} – ${fmt(d.end)}${t >= d.start && t <= d.end ? ' · đang trong giai đoạn này' : ''}` : esc(m.time)} · Speaking & Writing đi kèm: ${esc(m.sw)}</p>
+          <div class="bar"><i style="width:${pct(pr.done, pr.total)}%"></i></div>
+          <p class="muted small">${pr.text}</p>
           <p>${esc(m.can)}</p>
           <h3>Kỹ năng cần có</h3>
           <ul class="ms-list">${m.skills.map((s) => `<li>${esc(s)}</li>`).join('')}</ul>
           <p class="small"><b>Điều kiện qua mốc:</b> ${esc(m.exit)}</p>
-          <div class="toolbar">${plan}</div>
+          <div class="toolbar"><a class="btn btn-sm ${isCur ? '' : 'btn-ghost'}" href="${link}">${m.link ? 'Xem kế hoạch 20 tuần' : `Xem kế hoạch ${m.plan.weeks} tuần`}</a></div>
         </div>
       </section>`;
     }).join('');
+    const end = D[M[M.length - 1].id].end;
     return `<h1 class="page-title">Cột mốc tới 990</h1>
-      <p class="muted">Bốn mốc điểm Listening & Reading. Mốc 1 là lộ trình 20 tuần đang học; các mốc sau là khung kỹ năng, kế hoạch chi tiết sẽ đặt khi tới lượt. Trạng thái tự cập nhật theo điểm cao nhất trong mục Điểm thi thử${best ? ` (hiện tại: <b>${best}</b>)` : ''}.</p>
+      <p class="muted">Bốn mốc điểm Listening & Reading, nối tiếp nhau đến khoảng <b>${fmt(end)}</b>. Trạng thái tự cập nhật theo điểm cao nhất trong mục Điểm thi thử${best ? ` (hiện tại: <b>${best}</b>)` : ''}; đầu ra của từng mốc tick trong trang kế hoạch.</p>
       ${steps}`;
+  };
+
+  views.milestone = function () {
+    const M = P.milestones, i = M.findIndex((m) => m.id === query().get('id')), m = M[i];
+    if (!m || !m.plan) return `<p>Không tìm thấy mốc này. <a href="#/milestones">Về danh sách cột mốc</a></p>`;
+    const D = msDates(), d = D[m.id], t = today(), pr = msProgress(m), best = bestLR();
+    const wk = t >= d.start && t <= d.end ? Math.floor(diffDays(d.start, t) / 7) + 1 : null;
+    const prev = M[i - 1];
+    const blocks = m.plan.blocks.map((b, bi) => {
+      const bs = addDays(d.start, (b.w[0] - 1) * 7), be = addDays(d.start, b.w[1] * 7 - 1);
+      const now = t >= bs && t <= be;
+      const done = b.outputs.filter((_, oi) => state.deliverables[`${m.id}-${bi}-${oi}`]).length;
+      return `<section class="card phase ${now ? 'is-current' : ''}">
+        <div class="phase-side">
+          <div class="phase-month">Tuần ${b.w[0]}–${b.w[1]}</div>
+          <div class="muted">${fmt(bs)} – ${fmt(be)}</div>
+          <span class="badge ${done === b.outputs.length ? 'badge-done' : now ? 'badge-active' : 'badge-todo'}">${done === b.outputs.length ? 'Đã xong' : now ? 'Đang học' : t > be ? 'Đã qua thời gian' : 'Sắp tới'}</span>
+        </div>
+        <div class="phase-main">
+          <h2>${esc(b.title)}</h2>
+          <p class="muted">${esc(b.focus)}</p>
+          <dl class="ms-days">
+            <dt>Ca 1</dt><dd>${esc(b.ca1)}</dd>
+            <dt>Ca 2</dt><dd>${esc(b.ca2)}</dd>
+            <dt>Cuối tuần</dt><dd>${esc(b.weekend)}</dd>
+          </dl>
+          <h3>Đầu ra phải đạt (${done}/${b.outputs.length})</h3>
+          ${b.outputs.map((o, oi) => { const k = `${m.id}-${bi}-${oi}`; return `<label class="check"><input type="checkbox" data-action="toggle-deliverable" data-key="${k}" ${state.deliverables[k] ? 'checked' : ''}><span>${esc(o)}</span></label>`; }).join('')}
+        </div>
+      </section>`;
+    }).join('');
+    return `<div class="crumbs"><a href="#/milestones">Cột mốc tới 990</a> · Mốc ${i + 1}</div>
+      <h1 class="page-title">Kế hoạch mốc ${m.lr}: ${esc(m.title)}</h1>
+      <p class="muted">Mục tiêu Listening ${m.l} · Reading ${m.r} · Speaking & Writing ${esc(m.sw)}. ${m.plan.weeks} tuần, ${esc(m.plan.perDay)}.</p>
+      <section class="card">
+        <div class="card-head"><h2>Thời gian</h2>${wk ? `<span class="badge badge-active">Tuần ${wk}/${m.plan.weeks}</span>` : ''}</div>
+        <p>${fmt(d.start)} – ${fmt(d.end)}. ${prev ? `Mặc định bắt đầu ngay sau mốc ${prev.lr}; ` : ''}đạt mốc trước sớm hơn thì đặt lại ngày bắt đầu, các mốc sau tự dời theo.</p>
+        <form data-form="ms-start" class="form-row"><input type="hidden" name="id" value="${m.id}"><input type="date" name="start" value="${d.start}" style="max-width:200px" required><button class="btn btn-ghost">Đặt ngày bắt đầu</button>${(state.msStart || {})[m.id] ? `<button type="button" class="btn btn-ghost" data-action="ms-start-reset" data-id="${m.id}">Về mặc định</button>` : ''}</form>
+        <div class="bar"><i style="width:${pct(pr.done, pr.total)}%"></i></div>
+        <p class="muted small">${pr.text}${best ? ` · Điểm L&R cao nhất hiện tại: ${best}` : ''}</p>
+      </section>
+      <section class="card">
+        <h2>Nhịp học mỗi tuần</h2>
+        <div class="table-wrap"><table class="list"><tbody>${m.plan.rhythm.map(([a, b]) => `<tr><th style="width:110px">${esc(a)}</th><td>${esc(b)}</td></tr>`).join('')}</tbody></table></div>
+      </section>
+      ${blocks}
+      <section class="card"><h2>Điều kiện qua mốc</h2><p>${esc(m.exit)}</p>${M[i + 1] ? `<p class="muted small">Tiếp theo: <a href="#/milestone?id=${M[i + 1].id}">mốc ${M[i + 1].lr} · ${esc(M[i + 1].title)}</a></p>` : ''}</section>`;
   };
 
   views.roadmap = function () {
@@ -662,6 +732,9 @@ Kết bài: In conclusion, I strongly believe that [restate view] because [reaso
         URL.revokeObjectURL(link.href);
         break;
       }
+      case 'ms-start-reset':
+        if (state.msStart) delete state.msStart[el.dataset.id];
+        save(); render(); toast('Đã về ngày bắt đầu mặc định'); break;
       case 'clear-key':
         localStorage.removeItem('toeic-roadmap-apikey'); render(); toast('Đã xóa API key'); break;
       case 'reset':
@@ -726,6 +799,9 @@ Kết bài: In conclusion, I strongly believe that [restate view] because [reaso
         });
         toast(`Đã nhập ${n} cụm từ`); break;
       }
+      case 'ms-start':
+        state.msStart = Object.assign({}, state.msStart, { [d.id]: d.start });
+        toast('Đã đặt ngày bắt đầu'); break;
       case 'api-key':
         if (d.key && !d.key.startsWith('•')) { localStorage.setItem('toeic-roadmap-apikey', d.key.trim()); toast('Đã lưu API key'); }
         break;

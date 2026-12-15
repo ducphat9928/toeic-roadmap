@@ -87,6 +87,12 @@
     const revKey = (a, b) => [[a.t || 0, b.t || 0], [a.last || '', b.last || ''], [(a.r || 0) + (a.w || 0), (b.r || 0) + (b.w || 0)]];
     keysOf(L.vrev, R.vrev).forEach((w) => { o.vrev[w] = newer((L.vrev || {})[w], (R.vrev || {})[w], revKey); });
 
+    o.lookups = {};
+    keysOf(L.lookups, R.lookups).forEach((w) => {
+      const a = (L.lookups || {})[w], b = (R.lookups || {})[w];
+      if (!a || !b) { o.lookups[w] = a || b; return; }
+      o.lookups[w] = { term: pick(a.term, b.term), meaning: pick(a.meaning, b.meaning), n: Math.max(a.n || 0, b.n || 0), first: minDate(a.first, b.first), last: (a.last || '') > (b.last || '') ? a.last : b.last };
+    });
     if (L.vday && R.vday) {
       if (L.vday.date === R.vday.date) { o.vday = {}; keysOf(L.vday, R.vday).forEach((k) => { o.vday[k] = typeof L.vday[k] === 'number' && typeof R.vday[k] === 'number' ? Math.max(L.vday[k], R.vday[k]) : pick(L.vday[k], R.vday[k]); }); }
       else o.vday = L.vday.date > R.vday.date ? L.vday : R.vday;
