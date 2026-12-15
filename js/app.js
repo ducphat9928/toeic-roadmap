@@ -47,7 +47,7 @@
     } catch (e) { /* dữ liệu hỏng → bắt đầu lại */ }
     return fresh();
   }
-  const save = () => { localStorage.setItem(KEY, JSON.stringify(state)); if (window.App && window.App.onSave) window.App.onSave(); };
+  const save = () => { actCache = null; localStorage.setItem(KEY, JSON.stringify(state)); if (window.App && window.App.onSave) window.App.onSave(); };
   const tomb = (id) => { state.del = state.del || {}; state.del[id] = today(); }; // đánh dấu đã xóa để máy khác không đồng bộ ngược lại
 
   /* ---------- logic lộ trình ---------- */
@@ -80,28 +80,57 @@
     return plan;
   }
 
+  /* Ngày có học: tick ca học, làm bài, ôn từ, tra từ, làm lại câu sai… (không chỉ khi tick đủ 2 ca) */
+  let actCache = null;
+  function activityDays() {
+    if (actCache) return actCache;
+    const s = new Set(Object.keys(state.log));
+    (state.practice || []).forEach((p) => p && p.date && s.add(p.date));
+    Object.values(state.vrev || {}).forEach((r) => r && r.last && s.add(r.last));
+    Object.values(state.lookups || {}).forEach((r) => r && r.last && s.add(r.last));
+    (state.wrong || []).forEach((w) => w && w.t && s.add(iso(new Date(w.t))));
+    Object.values(state.path || {}).forEach((u) => (u && u.attempts || []).forEach((a) => a && a.date && s.add(a.date)));
+    return (actCache = s);
+  }
   function dayStatus(d) {
     const plan = dayPlan(d);
-    if (plan.rest) return 'rest';
     const l = state.log[d] || {};
     const n = (l.ca1 ? 1 : 0) + (l.ca2 ? 1 : 0);
-    if (n === 2) return 'done';
-    if (n === 1) return 'partial';
+    if (plan.rest) return 'rest';
+    if (n === 2) return l.bu ? 'made' : 'done';
+    if (n === 1 || activityDays().has(d)) return 'partial';
     if (d < today()) return d < P.start ? 'none' : 'missed';
     return 'future';
   }
+  const studied = (s) => s === 'done' || s === 'made' || s === 'partial';
 
   function streak() {
     let d = today();
-    if (dayStatus(d) !== 'done') d = addDays(d, -1);
+    if (!studied(dayStatus(d))) d = addDays(d, -1);
     let n = 0;
     while (d >= P.start) {
       const s = dayStatus(d);
-      if (s === 'done') n++;
+      if (studied(s)) n++;
       else if (s !== 'rest') break;
       d = addDays(d, -1);
     }
     return n;
+  }
+
+  /* Học bù: buổi học còn thiếu của 7 ngày gần nhất (không tính hôm nay, ngày nghỉ) */
+  const MAKEUP_DAYS = 7;
+  function makeupList() {
+    const out = [], t = today();
+    for (let i = MAKEUP_DAYS; i >= 1; i--) {
+      const d = addDays(t, -i);
+      if (d < P.start) continue;
+      const plan = dayPlan(d);
+      if (plan.rest) continue;
+      const l = state.log[d] || {};
+      const left = plan.sessions.filter((x) => !l[x.key]);
+      if (left.length) out.push({ plan, left });
+    }
+    return out;
   }
 
   function phaseStatus(i) {
@@ -115,7 +144,7 @@
   }
 
   const vocabDue = () => state.vocab.filter((v) => !v.due || v.due <= today());
-  const vocabMastered = () => state.vocab.filter((v) => v.box >= 3).length;
+  const vocabMastered = () => state.vocab.filter((v) => { const r = (state.vrev || {})[v.term.toLowerCase().trim()]; return r ? r.b >= 3 : v.box >= 3; }).length;
   const verbsKnown = () => P.verbs.filter((v) => state.verbs[v[0]]).length;
 
   /* ---------- biểu đồ ---------- */
@@ -154,13 +183,25 @@
           ${esc(s.text)}
         </span>
       </label>
-      ${links(s)}
+      ${links(s, plan.date)}
     </div>`;
   }
-  const links = (s) => {
+  const links = (s, date) => {
     const l = App.linksFor ? App.linksFor(s.text, s.key) : [];
-    return l.length ? `<div class="go-links">${l.map(([t, h]) => `<a class="btn btn-sm btn-ghost" href="${h}">${esc(t)} →</a>`).join('')}</div>` : '';
+    const dq = date && date !== today() ? `&d=${date}` : '';
+    return l.length ? `<div class="go-links">${l.map(([t, h]) => `<a class="btn btn-sm btn-ghost" href="${h}${h.includes('&s=') ? dq : ''}">${esc(t)} →</a>`).join('')}</div>` : '';
   };
+  function makeupCard() {
+    const list = makeupList();
+    if (!list.length) return '';
+    const n = list.reduce((a, x) => a + x.left.length, 0);
+    const show = list.slice(-3);
+    return `<section class="card makeup"><div class="card-head"><h2>Học bù · ${n} buổi còn thiếu</h2><a class="small" href="#/week">Lịch tuần →</a></div>
+      <p class="muted small">Ngày bận không học được thì học bù trong vòng ${MAKEUP_DAYS} ngày. Làm xong buổi nào thì tick buổi đó (hoặc bấm link luyện tập, tự tick khi nộp bài). Ngày đã học bù vẫn được tính vào chuỗi ngày học.</p>
+      ${show.map(({ plan, left }) => `<div class="mu-day"><h3>${esc(plan.name)} ${fmt(plan.date)}</h3>${left.map((x) => sessionCard(plan, x)).join('')}</div>`).join('')}
+      ${list.length > show.length ? `<p class="muted small">Và ${list.length - show.length} ngày nữa, xem trong <a href="#/week?w=-1">Lịch tuần</a>.</p>` : ''}
+    </section>`;
+  }
 
   views[''] = function () {
     const t = today();
@@ -187,7 +228,6 @@
       return `<div class="stat"><div class="stat-num">${n > 0 ? n : n === 0 ? 'Hôm nay' : '✓'}</div><div class="stat-lbl">${n > 0 ? 'ngày đến ' : ''}${esc(e.name)}<br><span class="muted">${fmt(e.date)} · mục tiêu ${esc(e.target)}</span></div></div>`;
     }).join('');
 
-    const due = vocabDue().length;
     return `
       <section class="hero card">${hero}</section>
       <div class="grid-2">
@@ -205,9 +245,9 @@
           </div>
           <h3>Tuần ${wk}</h3>
           <div class="dots">${weekDots}</div>
-          ${due ? `<a class="btn btn-ghost" href="#/vocab">Ôn ${due} thẻ từ vựng đến hạn →</a>` : ''}
         </section>
       </div>
+      ${makeupCard()}
       ${App.dashboardExtra ? App.dashboardExtra() : ''}
       <section class="card"><h2>Đếm ngược kỳ thi</h2><div class="stats">${exams}</div></section>`;
   };
@@ -351,6 +391,7 @@
   let weekMonth = null; // tháng đang xem trong Lịch tuần
   let weekOffset = 0;   // tuần đang xem so với tuần hiện tại
   views.week = function () {
+    if (query().get('w')) { weekOffset = Number(query().get('w')) || 0; history.replaceState(null, '', '#/week'); }
     const t = today();
     const wk = Math.min(20, Math.max(1, weekOf(t) + weekOffset));
     const start = addDays(P.start, (wk - 1) * 7);
@@ -362,7 +403,7 @@
         ? `<td colspan="2" class="rest-cell">${esc(plan.restText)}</td>`
         : plan.sessions.map((x) => {
           const done = state.log[d] && state.log[d][x.key];
-          return `<td><label class="check"><input type="checkbox" data-action="toggle-session" data-date="${d}" data-key="${x.key}" ${done ? 'checked' : ''}><span><b>${esc(x.label)}</b> ${esc(x.text)}</span></label>${d === t ? links(x) : ''}</td>`;
+          return `<td><label class="check"><input type="checkbox" data-action="toggle-session" data-date="${d}" data-key="${x.key}" ${done ? 'checked' : ''}><span><b>${esc(x.label)}</b> ${esc(x.text)}</span></label>${d === t || (!done && d < t && d >= addDays(t, -MAKEUP_DAYS)) ? links(x, d) : ''}</td>`;
         }).join('');
       return `<tr class="${d === t ? 'is-today' : ''} st-${s}"><th>${esc(plan.name)}<br><small>${fmt(d)}</small></th>${cells}<td>${nl(plan.time)}</td><td>${esc(plan.note)}</td></tr>`;
     }).join('');
@@ -471,52 +512,36 @@
   const BOX_DAYS = [0, 1, 3, 7, 14, 30];
   let vocabReveal = false, vocabFilter = '';
   views.vocab = function () {
-    const due = vocabDue().sort((a, b) => a.box - b.box);
-    const card = due[0];
     const topics = [...new Set(state.vocab.map((v) => v.topic).filter(Boolean))];
-    const q = vocabFilter.toLowerCase();
+    const q = vocabFilter.toLowerCase(), R = state.vrev || {};
     const list = state.vocab.filter((v) => !q || (v.term + ' ' + v.meaning + ' ' + v.topic).toLowerCase().includes(q));
-    return `<h1 class="page-title">Từ vựng TOEIC</h1>
+    const lvl = (v) => { const r = R[v.term.toLowerCase().trim()]; return !r ? '<span class="muted">mới</span>' : r.b >= 3 ? '<span class="ok">thuộc</span>' : `đúng ${r.r || 0} lần`; };
+    return `<h1 class="page-title">Thẻ của tôi</h1>
+      <p class="muted">Từ bạn tự thêm và từ đã tra khi làm bài. Các thẻ này được ôn chung lịch với 600 từ TOEIC ở tab <a href="#/review">Ôn tập</a>.</p>
       <div class="stats">
         <div class="stat"><div class="stat-num">${state.vocab.length}<small>/400</small></div><div class="stat-lbl">cụm từ đã nạp (mục tiêu Tháng 1)</div><div class="bar"><i style="width:${pct(state.vocab.length, 400)}%"></i></div></div>
-        <div class="stat"><div class="stat-num">${vocabMastered()}</div><div class="stat-lbl">đã thuộc (ôn đúng ≥ 3 lần)</div></div>
-        <div class="stat"><div class="stat-num">${due.length}</div><div class="stat-lbl">thẻ đến hạn ôn hôm nay</div></div>
-      </div>
-      <div class="grid-2">
-        <section class="card">
-          <h2>Ôn thẻ</h2>
-          ${card ? `<div class="flash" data-action="vocab-flip">
-              <div class="flash-term">${esc(card.term)}</div>
-              ${vocabReveal ? `<div class="flash-meaning">${esc(card.meaning)}</div>` : '<div class="muted">Bấm để xem nghĩa</div>'}
-              <div class="muted small">${esc(card.topic || '')} · hộp ${card.box}</div>
-            </div>
-            <div class="toolbar center">
-              <button class="btn btn-bad" data-action="vocab-grade" data-id="${card.id}" data-ok="0">✗ Chưa nhớ</button>
-              <button class="btn btn-ok" data-action="vocab-grade" data-id="${card.id}" data-ok="1">✓ Đã nhớ</button>
-            </div>`
-          : '<div class="rest">Đã ôn hết thẻ đến hạn hôm nay. Thêm 20 cụm mới theo lịch Thứ 2 / Thứ 4!</div>'}
-        </section>
-        <section class="card">
-          <h2>Thêm cụm từ</h2>
-          <form data-form="vocab-add" class="form">
-            <input name="term" placeholder="Cụm từ tiếng Anh, vd: submit a proposal" required>
-            <input name="meaning" placeholder="Nghĩa tiếng Việt" required>
-            <input name="topic" placeholder="Chủ đề" list="topics">
-            <datalist id="topics">${topics.map((t) => `<option value="${esc(t)}">`).join('')}</datalist>
-            <button class="btn">Thêm</button>
-          </form>
-          <details><summary>Nhập nhiều dòng cùng lúc</summary>
-            <form data-form="vocab-bulk" class="form">
-              <textarea name="bulk" rows="6" placeholder="Mỗi dòng: cụm từ | nghĩa | chủ đề&#10;launch a product | ra mắt sản phẩm | Marketing"></textarea>
-              <button class="btn">Nhập</button>
-            </form>
-          </details>
-        </section>
+        <div class="stat"><div class="stat-num">${vocabMastered()}</div><div class="stat-lbl">đã thuộc</div></div>
       </div>
       <section class="card">
+        <h2>Thêm cụm từ</h2>
+        <form data-form="vocab-add" class="form">
+          <input name="term" placeholder="Cụm từ tiếng Anh, vd: submit a proposal" required>
+          <input name="meaning" placeholder="Nghĩa tiếng Việt" required>
+          <input name="topic" placeholder="Chủ đề" list="topics">
+          <datalist id="topics">${topics.map((t) => `<option value="${esc(t)}">`).join('')}</datalist>
+          <button class="btn">Thêm</button>
+        </form>
+        <details><summary>Nhập nhiều dòng cùng lúc</summary>
+          <form data-form="vocab-bulk" class="form">
+            <textarea name="bulk" rows="6" placeholder="Mỗi dòng: cụm từ | nghĩa | chủ đề&#10;launch a product | ra mắt sản phẩm | Marketing"></textarea>
+            <button class="btn">Nhập</button>
+          </form>
+        </details>
+      </section>
+      <section class="card">
         <div class="card-head"><h2>Danh sách (${list.length})</h2><input class="search" data-action="vocab-search" placeholder="Tìm…" value="${esc(vocabFilter)}"></div>
-        <div class="table-wrap"><table class="list"><thead><tr><th>Cụm từ</th><th>Nghĩa</th><th>Chủ đề</th><th>Hộp</th><th></th></tr></thead><tbody>
-        ${list.map((v) => `<tr><td><b>${esc(v.term)}</b></td><td>${esc(v.meaning)}</td><td>${esc(v.topic)}</td><td>${v.box}</td><td><button class="link-btn" data-action="vocab-del" data-id="${v.id}">Xóa</button></td></tr>`).join('')}
+        <div class="table-wrap"><table class="list"><thead><tr><th>Cụm từ</th><th>Nghĩa</th><th>Chủ đề</th><th>Mức</th><th></th></tr></thead><tbody>
+        ${list.map((v) => `<tr><td><b>${esc(v.term)}</b></td><td>${esc(v.meaning)}</td><td>${esc(v.topic)}</td><td>${lvl(v)}</td><td><button class="link-btn" data-action="vocab-del" data-id="${v.id}">Xóa</button></td></tr>`).join('')}
         </tbody></table></div>
       </section>`;
   };
@@ -635,7 +660,7 @@ Kết bài: In conclusion, I strongly believe that [restate view] because [reaso
 
   views.settings = function () {
     const days = Object.keys(state.log).length;
-    return `<h1 class="page-title">Sao lưu dữ liệu</h1>
+    return `<h1 class="page-title">Cài đặt & sao lưu</h1>
       <section class="card">
         <p>Dữ liệu được lưu trong trình duyệt này (localStorage): ${days} ngày đã ghi, ${state.vocab.length} cụm từ, ${state.errors.length} lỗi, ${state.scores.length} điểm thi.</p>
         <p class="muted">Xuất file sao lưu định kỳ để không mất dữ liệu khi xóa lịch sử trình duyệt hoặc chuyển máy.</p>
@@ -660,6 +685,7 @@ Kết bài: In conclusion, I strongly believe that [restate view] because [reaso
   const route = () => (location.hash.replace(/^#\/?/, '').split('?')[0]);
   const query = () => new URLSearchParams(location.hash.split('?')[1] || '');
   function render() {
+    actCache = null;
     const r = views[route()] ? route() : '';
     $('#view').innerHTML = views[r]();
     const nav = (App.navGroup && App.navGroup[r]) || r;
@@ -749,8 +775,11 @@ Kết bài: In conclusion, I strongly believe that [restate view] because [reaso
     if (a === 'toggle-session') {
       const l = Object.assign({}, state.log[el.dataset.date]);
       if (el.checked) l[el.dataset.key] = true; else delete l[el.dataset.key];
+      if (el.checked && el.dataset.date < today()) l.bu = l.bu || today(); // học bù
+      if (!l.ca1 && !l.ca2) delete l.bu;
       if (Object.keys(l).length) state.log[el.dataset.date] = l; else delete state.log[el.dataset.date];
       save(); render();
+      if (el.checked && el.dataset.date < today()) toast('Đã học bù ' + fmt(el.dataset.date));
     } else if (a === 'toggle-deliverable') {
       if (el.checked) state.deliverables[el.dataset.key] = true; else delete state.deliverables[el.dataset.key];
       save(); render();
@@ -818,16 +847,17 @@ Kết bài: In conclusion, I strongly believe that [restate view] because [reaso
 
   /* ---------- API cho js/practice.js ---------- */
   const App = window.App = {
-    P, views, esc, nl, uid, today, fmt, fmtShort, addDays, toast, render, save, route, query, dayPlan,
+    P, views, esc, nl, uid, today, fmt, fmtShort, addDays, toast, render, save, route, query, dayPlan, dayStatus, streak, makeupList,
     get state() { return state; },
-    markSession(key) {
-      const t = today();
-      state.log[t] = Object.assign({}, state.log[t], { [key]: true });
+    markSession(key) { // ?d=YYYY-MM-DD trên link: đang học bù cho ngày đó
+      const t = today(), q = query().get('d');
+      const d = q && /^\d{4}-\d{2}-\d{2}$/.test(q) && q < t && q >= addDays(t, -MAKEUP_DAYS) ? q : t;
+      state.log[d] = Object.assign({}, state.log[d], { [key]: true }, d !== t ? { bu: (state.log[d] || {}).bu || t } : {});
       save();
     },
     tomb,
     replaceState(s, redraw) { // dùng khi đồng bộ: thay dữ liệu bằng bản đã gộp
-      state = Object.assign(fresh(), s);
+      state = Object.assign(fresh(), s); actCache = null;
       localStorage.setItem(KEY, JSON.stringify(state));
       if (redraw) render();
     },

@@ -1,5 +1,5 @@
 'use strict';
-/* Ôn tập từ vựng ngắt quãng (spaced repetition) cho 600 từ TOEIC.
+/* Ôn tập từ vựng ngắt quãng (spaced repetition): 600 từ TOEIC + thẻ của bạn (từ tự thêm, từ đã tra) — một lịch ôn chung.
    - Từ hay gặp trong đề (★★★) được ôn trước và dày hơn; từ hay sai được lặp lại sớm hơn.
    - Mỗi lần ôn đổi kiểu hỏi theo độ thuộc: thẻ lật → chọn nghĩa → nghe chọn nghĩa → Việt→Anh → gõ từ → điền cụm. */
 (function () {
@@ -10,13 +10,41 @@
   const MODES = ['mc-en', 'listen', 'mc-vn', 'type', 'fill', 'type', 'fill'];
   const MODE_NAME = { card: 'Thẻ mới', 'mc-en': 'Chọn nghĩa', listen: 'Nghe → chọn nghĩa', 'mc-vn': 'Việt → Anh', type: 'Gõ lại từ', fill: 'Điền vào cụm' };
 
-  let ALL = null;
+  let BASE = null, ALL = null, sig = '';
+  const MINE = 'Từ của tôi';
   const words = () => {
-    if (ALL) return ALL;
-    ALL = (window.VOCAB600 || []).flatMap((t) => t.words.map((w) => ({ key: w[0].toLowerCase().trim(), term: w[0], pos: w[1], mean: w[2], col: w[3], freq: w[4] || 2, topic: t.topic, part: t.part })));
+    if (!BASE) BASE = (window.VOCAB600 || []).flatMap((t) => t.words.map((w) => ({ key: w[0].toLowerCase().trim(), term: w[0], pos: w[1], mean: w[2], col: w[3], freq: w[4] || 2, topic: t.topic, part: t.part })));
+    const mine = A.state.vocab || [];
+    const s = mine.length + ':' + mine.map((v) => (v && v.term) || '').join('|');
+    if (ALL && s === sig) return ALL;
+    const have = new Set(BASE.map((w) => w.key)), extra = [];
+    mine.forEach((v) => {
+      if (!v || !v.term) return;
+      const key = v.term.toLowerCase().trim();
+      if (have.has(key)) return;
+      have.add(key);
+      extra.push({ key, term: v.term, pos: '', mean: v.meaning || '', col: '', freq: 2, topic: MINE, part: 0, mine: true });
+    });
+    ALL = extra.concat(BASE); sig = s;
     return ALL;
   };
   const rv = () => { const s = A.state; if (!s.vrev) s.vrev = {}; return s.vrev; };
+  /* Chuyển tiến độ của bộ thẻ cũ (hộp 0–5) sang lịch ôn chung — chạy một lần */
+  function migrate() {
+    const s = A.state;
+    if (s.vmig || !Array.isArray(s.vocab)) return;
+    const R = rv(), t = A.today();
+    s.vocab.forEach((v) => {
+      if (!v || !v.term) return;
+      const key = v.term.toLowerCase().trim();
+      if (R[key] || (!v.box && !v.due)) return;
+      R[key] = { b: Math.min(v.box || 0, GAPS.length - 1), r: v.box || 0, w: 0, last: t, t: v.t || Date.now(), due: v.due && v.due > t ? v.due : t };
+    });
+    s.vmig = 1; A.save();
+  }
+  window.addEventListener('DOMContentLoaded', () => setTimeout(migrate, 0));
+  A.reviewMigrate = migrate;
+  const colLine = (w) => (w.col ? `<div class="rv-col">Cụm hay gặp: <i>${esc(w.col)}</i></div>` : '');
   const vset = () => { const s = A.state; if (!s.vset) s.vset = { newPerDay: 15 }; return s.vset; };
   const vday = () => { const s = A.state; if (!s.vday || s.vday.date !== A.today()) s.vday = { date: A.today(), newDone: 0, done: 0, right: 0 }; return s.vday; };
   const isHard = (r) => r && r.w >= 2 && r.w >= r.r * 0.5;
@@ -106,29 +134,29 @@
 
   function cardHtml(c) {
     const w = c.w, shown = ss.state === 'shown';
-    const head = `<div class="rv-meta"><span class="badge badge-todo">${MODE_NAME[c.mode]}</span> <span title="Tần suất xuất hiện trong đề">${stars(w.freq)}</span> <span class="muted small">${esc(w.topic)}</span></div>`;
-    const reveal = `<div class="rv-reveal"><div class="rv-word">${esc(w.term)} <small>(${esc(w.pos)})</small> <button class="btn btn-sm btn-ghost" data-action="rv-say">Nghe</button></div>
-      <div class="rv-mean">${esc(w.mean)}</div><div class="rv-col">Cụm hay gặp: <i>${esc(w.col)}</i></div></div>`;
+    const head = `<div class="rv-meta"><span class="badge badge-todo">${MODE_NAME[c.mode]}</span> ${w.mine ? "" : `<span title="Tần suất xuất hiện trong đề">${stars(w.freq)}</span> `}<span class="muted small">${esc(w.topic)}</span></div>`;
+    const reveal = `<div class="rv-reveal"><div class="rv-word">${esc(w.term)} ${w.pos ? `<small>(${esc(w.pos)})</small>` : ''} <button class="btn btn-sm btn-ghost" data-action="rv-say">Nghe</button></div>
+      <div class="rv-mean">${esc(w.mean)}</div>${colLine(w)}</div>`;
     let body = '';
     if (c.mode === 'card') {
-      body = `<div class="rv-word big">${esc(w.term)} <small>(${esc(w.pos)})</small> <button class="btn btn-sm btn-ghost" data-action="rv-say">Nghe</button></div>
-        <div class="rv-mean">${esc(w.mean)}</div><div class="rv-col">Cụm hay gặp: <i>${esc(w.col)}</i></div>
+      body = `<div class="rv-word big">${esc(w.term)} ${w.pos ? `<small>(${esc(w.pos)})</small>` : ''} <button class="btn btn-sm btn-ghost" data-action="rv-say">Nghe</button></div>
+        <div class="rv-mean">${esc(w.mean)}</div>${colLine(w)}
         <p class="muted small">Từ mới: đọc to từ + cụm 2 lần, rồi bấm tiếp để kiểm tra ngay.</p>
         <div class="toolbar"><button class="btn" data-action="rv-next">Đã đọc → kiểm tra (Enter)</button></div>`;
       return head + body;
     }
     if (c.options) {
-      const prompt = c.mode === 'mc-en' ? `<div class="rv-word big">${esc(w.term)} <small>(${esc(w.pos)})</small></div><p>nghĩa là gì?</p>`
+      const prompt = c.mode === 'mc-en' ? `<div class="rv-word big">${esc(w.term)} ${w.pos ? `<small>(${esc(w.pos)})</small>` : ''}</div><p>nghĩa là gì?</p>`
         : c.mode === 'listen' ? `<div class="rv-word big"><button class="btn" data-action="rv-say">Nghe lại</button></div><p>Từ vừa nghe có nghĩa là gì?</p>`
-          : `<div class="rv-mean big">"${esc(w.mean)}" <small class="muted">(${esc(w.pos)})</small></div><p>là từ nào?</p>`;
+          : `<div class="rv-mean big">"${esc(w.mean)}" ${w.pos ? `<small class="muted">(${esc(w.pos)})</small>` : ''}</div><p>là từ nào?</p>`;
       body = prompt + `<div class="opts col">${c.options.map((o, i) => {
         const cls = shown ? (i === c.answer ? 'opt-right' : i === ss.mine ? 'opt-wrong' : '') : '';
         return `<button class="opt-btn ${cls}" data-action="rv-pick" data-v="${i}" ${shown ? 'disabled' : ''}>${i + 1}. ${esc(o)}</button>`;
       }).join('')}</div>`;
     } else {
       const hint = w.term[0] + w.term.slice(1).replace(/[A-Za-z]/g, '_');
-      const prompt = c.mode === 'fill' ? `<p>Điền từ còn thiếu (${esc(w.pos)}, nghĩa: <b>${esc(w.mean)}</b>):</p><div class="rv-word">${esc(w.col.replace(colRe(w), '_____'))}</div>`
-        : `<p>Gõ từ tiếng Anh có nghĩa:</p><div class="rv-mean big">"${esc(w.mean)}" <small class="muted">(${esc(w.pos)})</small></div>`;
+      const prompt = c.mode === 'fill' ? `<p>Điền từ còn thiếu (${w.pos ? esc(w.pos) + ', ' : ''}nghĩa: <b>${esc(w.mean)}</b>):</p><div class="rv-word">${esc(w.col.replace(colRe(w), '_____'))}</div>`
+        : `<p>Gõ từ tiếng Anh có nghĩa:</p><div class="rv-mean big">"${esc(w.mean)}" ${w.pos ? `<small class="muted">(${esc(w.pos)})</small>` : ''}</div>`;
       body = prompt + `<p class="muted small">Gợi ý: <code>${esc(hint)}</code></p>
         <input class="rv-input ${shown ? (ss.ok ? 'ok-in' : 'bad-in') : ''}" data-action="rv-type" value="${esc(ss.typed)}" ${shown ? 'readonly' : ''} autocomplete="off" spellcheck="false" placeholder="Gõ rồi nhấn Enter">
         ${shown ? '' : '<div class="toolbar"><button class="btn" data-action="rv-check">Kiểm tra (Enter)</button><button class="btn btn-ghost btn-sm" data-action="rv-dunno">Không nhớ</button></div>'}`;
@@ -167,8 +195,9 @@
     const hard = W.filter((w) => isHard(R[w.key]));
     const tier = [3, 2, 1].map((fq) => { const all = W.filter((w) => w.freq === fq), l = all.filter((w) => R[w.key] && R[w.key].b >= 1).length; return [fq, l, all.length]; });
     const upcoming = [1, 2, 3, 4, 5, 6, 7].map((d) => { const day = A.addDays(t, d); return [day, W.filter((w) => R[w.key] && R[w.key].due === day).length]; });
-    return `<h1 class="page-title">Ôn tập từ vựng (600 từ TOEIC)</h1>
-      <p class="muted">Ôn ngắt quãng: từ hay xuất hiện trong đề (★★★) được ôn trước và dày hơn. Trả lời sai thì từ đó bị hỏi lại ngay trong buổi và lặp lại sớm hơn ở các ngày sau. Mỗi ngày ôn hết thẻ đến hạn là đủ, khoảng 10–15 phút.</p>
+    const mineN = W.filter((w) => w.mine).length;
+    return `<h1 class="page-title">Ôn tập từ vựng</h1>
+      <p class="muted">600 từ TOEIC${mineN ? ` + ${mineN} từ của bạn (tự thêm hoặc đã tra)` : ''} chung một lịch ôn. Từ hay xuất hiện trong đề (★★★) được ôn trước và dày hơn. Trả lời sai thì từ đó bị hỏi lại ngay trong buổi và lặp lại sớm hơn ở các ngày sau. Mỗi ngày ôn hết thẻ đến hạn là đủ, khoảng 10–15 phút.</p>
       <div class="toolbar">${[['', 'Tất cả'], ['1', 'Phần 1'], ['2', 'Phần 2'], ['3', 'Phần 3']].map(([k, n]) => `<a class="chip ${part === k ? 'is-on' : ''}" href="#/review${k ? '?part=' + k : ''}">${n}</a>`).join('')}</div>
       <div class="grid-2">
         <section class="card"><h2>Hôm nay</h2>
@@ -180,7 +209,7 @@
             <select data-action="rv-newper">${[5, 10, 15, 20, 30].map((n) => `<option ${n === vset().newPerDay ? 'selected' : ''}>${n}</option>`).join('')}</select></p>
         </section>
         <section class="card"><h2>Mức thuộc</h2>
-          <p>Đã học <b>${learned}</b>/${W.length} · Thuộc chắc (ôn đúng ≥ 4 lần liên tiếp) <b>${mastered}</b></p>
+          <p>Đã học <b>${learned}</b>/${W.length} từ · Thuộc chắc (ôn đúng ≥ 4 lần liên tiếp) <b>${mastered}</b></p>
           ${tier.map(([fq, l, n]) => `<div class="tier"><span>${stars(fq)}</span><div class="bar"><i style="width:${Math.round((l / n) * 100)}%"></i></div><small>${l}/${n}</small></div>`).join('')}
           <p class="small muted">7 ngày tới: ${upcoming.map(([d, n]) => `${A.fmtShort(d)}: <b>${n}</b>`).join(' · ')}</p>
         </section>
@@ -188,22 +217,14 @@
       ${hard.length ? `<section class="card"><h2>Từ khó của bạn (${hard.length})</h2><div class="table-wrap"><table class="list"><thead><tr><th></th><th>Từ</th><th>Nghĩa</th><th>Cụm</th><th>Đúng/Sai</th></tr></thead><tbody>
         ${hard.sort((a, b) => R[b.key].w - R[a.key].w).slice(0, 30).map((w) => `<tr><td><button class="btn btn-sm btn-ghost" data-action="rv-say-t" data-t="${esc(w.term)}">Nghe</button></td><td><b>${esc(w.term)}</b> ${stars(w.freq)}</td><td>${esc(w.mean)}</td><td class="small"><i>${esc(w.col)}</i></td><td>${R[w.key].r}/${R[w.key].w}</td></tr>`).join('')}
       </tbody></table></div></section>` : ''}
-      <section class="card"><h2>Ôn theo chủ đề</h2><div class="toolbar">${(window.VOCAB600 || []).filter((tp) => !part || tp.part === +part).map((tp) => {
+      <section class="card"><h2>Ôn theo chủ đề</h2><div class="toolbar">${mineN && !part ? `<button class="chip" data-action="rv-topic" data-t="${MINE}">${MINE} · ${W.filter((w) => w.mine && R[w.key] && R[w.key].b >= 1).length}/${mineN}</button>` : ''}${(window.VOCAB600 || []).filter((tp) => !part || tp.part === +part).map((tp) => {
         const ws = W.filter((w) => w.topic === tp.topic), l = ws.filter((w) => R[w.key] && R[w.key].b >= 1).length;
         return `<button class="chip" data-action="rv-topic" data-t="${esc(tp.topic)}">${esc(tp.topic)} · ${l}/${ws.length}</button>`;
       }).join('')}</div><p class="muted small">Bấm một chủ đề để ôn riêng các từ đến hạn và từ mới của chủ đề đó.</p></section>`;
   };
 
   /* ---------- trang chủ ---------- */
-  const prevExtra = A.dashboardExtra;
-  A.dashboardExtra = function () {
-    const W = words();
-    if (!W.length) return prevExtra ? prevExtra() : '';
-    const due = dueList(() => true).length, newLeft = Math.min(Math.max(0, vset().newPerDay - vday().newDone), newList(() => true).length);
-    return (prevExtra ? prevExtra() : '') + `<section class="card"><div class="card-head"><h2>Ôn từ vựng hôm nay</h2><a href="#/review" class="small">Mở trang ôn tập →</a></div>
-      <p><b>${due}</b> thẻ đến hạn · <b>${newLeft}</b> từ mới · đã ôn hôm nay ${vday().done} thẻ</p>
-      <div class="toolbar"><a class="btn" href="#/review">▶ Ôn ngay</a></div></section>`;
-  };
+  A.reviewInfo = () => ({ due: dueList(() => true).length, newLeft: Math.min(Math.max(0, vset().newPerDay - vday().newDone), newList(() => true).length), done: vday().done });
 
   /* ---------- sự kiện ---------- */
   function check() {

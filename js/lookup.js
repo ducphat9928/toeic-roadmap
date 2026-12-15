@@ -136,7 +136,11 @@
       st.added = true;
     } else { // tra lại từ đã có trong thẻ → đưa về hộp đầu để ôn lại sớm
       const v = A.state.vocab.find((x) => x.term.toLowerCase() === term);
-      if (r.n > 1 && v) { v.box = 0; v.due = t; v.t = Date.now(); }
+      if (r.n > 1 && v) {
+        v.box = 0; v.due = t; v.t = Date.now();
+        const R = A.state.vrev && A.state.vrev[term];
+        if (R) { R.b = 0; R.due = t; R.t = Date.now(); }
+      }
     }
     seen = null; A.save();
   }

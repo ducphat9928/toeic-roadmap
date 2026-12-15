@@ -79,13 +79,13 @@
   }
   A.views.quick = function () {
     if (!xq || xq.kind !== 'quick') xq = buildQuick();
-    const due = (A.state.vocab || []).filter((v) => !v.due || v.due <= A.today()).length;
+    const due = A.reviewInfo ? A.reviewInfo().due : 0;
     let result = '';
     if (xq.submitted) {
       const c = xq.items.filter((it, i) => xq.answers[i] === it.answer).length;
       result = `<section class="card done-card"><h2>Xong: đúng ${c}/${xq.items.length}</h2>
         <p class="muted">Xem lời giải bên dưới. Phần tiếp theo (khoảng 5 phút): ôn thẻ từ đến hạn.</p>
-        <div class="toolbar"><a class="btn" href="#/review">Ôn từ vựng đến hạn</a>${due ? `<a class="btn btn-ghost" href="#/vocab">Thẻ của tôi (${due} thẻ đến hạn)</a>` : ''}<button class="btn btn-ghost" data-action="xq-new">Làm 10 câu khác</button></div></section>`;
+        <div class="toolbar"><a class="btn" href="#/review">Ôn từ vựng${due ? ` (${due} từ đến hạn)` : ''}</a><button class="btn btn-ghost" data-action="xq-new">Làm 10 câu khác</button></div></section>`;
     }
     return `<h1 class="page-title">Học nhanh 10 phút</h1>
       <p class="muted">10 câu trộn: bài đang học, các bài đã qua (để không quên) và từ vựng. Hợp khi chỉ có ít phút rảnh.</p>

@@ -16,21 +16,24 @@ Dữ liệu lưu trong localStorage của trình duyệt — vào mục **Sao l�
 
 ## Chức năng
 
+Thanh bên có 8 mục; các trang liên quan gộp thành tab bên trong:
+
 | Mục | Nội dung |
 |---|---|
-| Hôm nay | Giai đoạn & tuần hiện tại, 2 ca học của ngày (tick hoàn thành), chuỗi ngày học, đếm ngược 2 kỳ thi |
-| Lộ trình 5 tháng | 5 giai đoạn, đầu ra bắt buộc cuối tháng (tick), trạng thái tự cập nhật |
-| Lịch tuần | Lịch mẫu 7 ngày theo tuần 1–20, áp dụng quy tắc theo tháng (CN nghỉ ở Tháng 1–2, thi thử từ Tháng 3; Q8/Q11 Thứ 7 từ Tháng 3) |
-| 📘 Bài học | 17 bài theo tháng: công thức → bài tập áp dụng ngay → mở khóa công thức tiếp (6 chuyên đề Part 5, Part 1–4, Part 7, S&W) |
-| ✏️ Luyện tập | Listening Part 1–4 (giọng đọc của trình duyệt), Reading Part 5–7 (có giải thích), Speaking Q1–11 (ghi âm + nhận dạng giọng nói), Writing Q1–8 (chấm theo luật + chấm & sửa bài bằng AI miễn phí; nhập API key Claude nếu muốn chấm kỹ hơn) |
-| Hẹn giờ ca học | Ca 1 → nghỉ 10p → Ca 2, có chuông, tự đánh dấu hoàn thành |
-| Từ vựng | Thẻ ghi nhớ theo hộp Leitner (1–3–7–14–30 ngày), mục tiêu 400 cụm; nhập nhiều dòng `cụm | nghĩa | chủ đề` |
-| Sổ tay lỗi | Ghi lỗi sai theo kỹ năng/Part sau mỗi đề thi thử |
-| Làm lại câu sai | Câu sai ở Luyện tập, Lộ trình, Học nhanh tự vào hàng đợi; làm lại sau 1 → 3 → 7 → 14 ngày, đúng 4 lần liên tiếp là thuộc; nút "Vì sao sai? Hỏi AI" |
-| Điểm & thống kê | Điểm L&R ước tính từ % đúng từng Part (30 ngày), tốc độ giây/câu Part 5–7, chuyên đề yếu; lưu điểm L&R và S&W, biểu đồ so với vùng mục tiêu |
-| Khung mẫu S&W | A-R-E, Speaking Q8–10, dàn ý Writing Q8, 5 khung email, 40 động từ bất quy tắc |
+| Hôm nay | 2 ca học của ngày (tick hoàn thành), thẻ **Ôn tập hôm nay** (câu sai + từ đến hạn), thẻ **Học bù**, chuỗi ngày học, đếm ngược 2 kỳ thi |
+| Lộ trình qua cửa | Lộ trình L&R theo bài, phải đạt mới mở bài sau (xem bên dưới) |
+| Luyện tập | Tab Luyện tập · Bài học · Khung mẫu. Listening Part 1–4, Reading Part 5–7 (có giải thích), Speaking Q1–11 (ghi âm + nhận dạng giọng nói), Writing Q1–8 (chấm theo luật + chấm & sửa bài bằng AI miễn phí) |
+| Từ vựng | Tab Ôn tập · Thẻ của tôi. Một lịch ôn chung cho 600 từ có sẵn và từ bạn tự thêm/tra |
+| Lỗi sai | Tab Làm lại câu sai · Sổ tay lỗi. Câu sai tự vào hàng đợi, làm lại sau 1 → 3 → 7 → 14 ngày, đúng 4 lần liên tiếp là thuộc; nút "Vì sao sai? Hỏi AI" |
+| Điểm & thống kê | Điểm L&R ước tính từ % đúng từng Part (30 ngày), tốc độ giây/câu Part 5–7, chuyên đề yếu; lưu điểm thi thử |
+| Kế hoạch | Tab Lịch tuần · Lộ trình 5 tháng · Đầu ra · Hẹn giờ ca học |
+| Cài đặt | Giao diện sáng/tối, cỡ chữ, nhắc học (app Android), AI, đồng bộ & sao lưu |
 
-Cài đặt: giao diện sáng/tối, cỡ chữ; app Android có nhắc học hằng ngày (không báo nếu hôm đó đã học).
+### Học bù
+
+Ngày bận không học được thì bù trong vòng **7 ngày**: thẻ "Học bù" ở trang Hôm nay liệt kê các ca còn thiếu (tối đa 3 ngày gần nhất, xem hết ở Lịch tuần). Tick ô hoặc bấm link bài học của ngày đó: kết quả được ghi vào đúng ngày bị lỡ, kèm dấu "học bù". Chuỗi ngày học tính theo **ngày có học** (làm bài, ôn từ, làm lại câu sai…), không bắt buộc tick đủ 2 ca; ngày nghỉ theo lịch không làm đứt chuỗi.
+
+App Android có nhắc học hằng ngày (không báo nếu hôm đó đã học).
 
 ## AI miễn phí
 
@@ -38,11 +41,11 @@ Cài đặt: giao diện sáng/tối, cỡ chữ; app Android có nhắc học h
 
 ## Lộ trình qua cửa (L&R)
 
-Mục 🎯 trên thanh bên. 25 bài chia 5 chương (mỗi chương 1–2 tuần). Cuối mỗi chương có bài thi chương tổng hợp: phải đạt mới sang chương mới. Mỗi bài có phần **Học** (công thức, bảng họ từ, collocation, paraphrase, bài chép chính tả hoặc shadowing) và phần **Kiểm tra** với số câu, % đạt và thời gian quy định. Đề kiểm tra lấy ngẫu nhiên từ ngân hàng câu hỏi. Phải đạt thì bài tiếp theo mới mở. Bài cuối đạt khi ghi điểm đề full ETS ≥ 650 vào "Điểm thi thử".
+Mục Lộ trình qua cửa trên thanh bên. 25 bài chia 5 chương (mỗi chương 1–2 tuần). Cuối mỗi chương có bài thi chương tổng hợp: phải đạt mới sang chương mới. Mỗi bài có phần **Học** (công thức, bảng họ từ, collocation, paraphrase, bài chép chính tả hoặc shadowing) và phần **Kiểm tra** với số câu, % đạt và thời gian quy định. Đề kiểm tra lấy ngẫu nhiên từ ngân hàng câu hỏi. Phải đạt thì bài tiếp theo mới mở. Bài cuối đạt khi ghi điểm đề full ETS ≥ 650 vào "Điểm thi thử".
 
-## Ôn tập từ vựng (600 từ)
+## Ôn tập từ vựng
 
-Mục 🧠 trên thanh bên. 600 từ TOEIC theo 15 chủ đề, mỗi từ có mức tần suất ★★★/★★/★. Ôn ngắt quãng: từ ★★★ và từ hay sai được ôn trước và dày hơn; câu sai được hỏi lại ngay trong buổi. Kiểu hỏi đổi theo độ thuộc: thẻ mới → chọn nghĩa → nghe chọn nghĩa → Việt→Anh → gõ từ → điền cụm.
+Mục Từ vựng trên thanh bên. 600 từ TOEIC theo 15 chủ đề, mỗi từ có mức tần suất ★★★/★★/★. Ôn ngắt quãng: từ ★★★ và từ hay sai được ôn trước và dày hơn; câu sai được hỏi lại ngay trong buổi. Kiểu hỏi đổi theo độ thuộc: thẻ mới → chọn nghĩa → nghe chọn nghĩa → Việt→Anh → gõ từ → điền cụm. Từ bạn tự thêm hoặc tra (tab Thẻ của tôi) được đưa vào cùng lịch ôn và ưu tiên học trước.
 
 ## Cấu trúc
 

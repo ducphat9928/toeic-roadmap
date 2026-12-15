@@ -287,7 +287,7 @@ Viết tối đa 120 từ, đúng 3 gạch đầu dòng:
     const s = A.state, t = A.today();
     return !!(s.log && s.log[t]) || (s.practice || []).some((p) => p.date === t) || !!(s.vday && s.vday.date === t && (s.vday.done || s.vday.newDone));
   }
-  const vocabDue = () => { const R = A.state.vrev || {}, t = A.today(); return Object.values(R).filter((r) => r && r.due && r.due <= t).length; };
+  const vocabDue = () => (A.reviewInfo ? A.reviewInfo().due : 0);
   function reminderNote() {
     const W = dueWrong().length, V = vocabDue();
     const bits = [W ? `${W} câu sai cần làm lại` : '', V ? `${V} từ đến hạn ôn` : ''].filter(Boolean);
@@ -333,12 +333,12 @@ Viết tối đa 120 từ, đúng 3 gạch đầu dòng:
   const oHome = A.views[''];
   A.views[''] = function () {
     const html = oHome();
-    const W = dueWrong().length, V = vocabDue();
-    if (!W && !V) return html;
-    const card = `<section class="card"><h2>Ôn tập đến hạn</h2><div class="toolbar">
+    const W = dueWrong().length, ri = A.reviewInfo ? A.reviewInfo() : { due: 0, newLeft: 0, done: 0 };
+    if (!W && !ri.due && !ri.newLeft) return html;
+    const card = `<section class="card"><h2>Ôn tập hôm nay</h2><div class="toolbar">
         ${W ? `<a class="btn" href="#/redo">Làm lại ${W} câu sai</a>` : ''}
-        ${V ? `<a class="btn ${W ? 'btn-ghost' : ''}" href="#/review">Ôn ${V} từ vựng</a>` : ''}
-      </div><p class="muted small">Làm phần này trước khi học bài mới: ôn đúng hạn giúp nhớ lâu hơn học thêm.</p></section>`;
+        ${ri.due || ri.newLeft ? `<a class="btn ${W ? 'btn-ghost' : ''}" href="#/review">Ôn từ vựng: ${ri.due} đến hạn${ri.newLeft ? ` + ${ri.newLeft} từ mới` : ''}</a>` : ''}
+      </div><p class="muted small">Làm phần này trước khi học bài mới: ôn đúng hạn giúp nhớ lâu hơn học thêm.${ri.done ? ` Hôm nay đã ôn ${ri.done} từ.` : ''}</p></section>`;
     const i = html.indexOf('</section>');
     return i < 0 ? card + html : html.slice(0, i + 10) + card + html.slice(i + 10);
   };
@@ -376,6 +376,23 @@ Viết tối đa 120 từ, đúng 3 gạch đầu dòng:
     A.render();
   });
   window.addEventListener('hashchange', () => { if (A.route() !== 'redo') { rd = null; K.stopSpeak(); } });
-  A.navGroup.redo = 'redo';
+
+  /* =================== Menu gọn: 8 mục, các trang cùng nhóm chuyển bằng tab =================== */
+  const GROUPS = {
+    week: [['week', 'Lịch tuần'], ['roadmap', 'Lộ trình 5 tháng'], ['milestones', 'Cột mốc 990'], ['timer', 'Hẹn giờ']],
+    practice: [['practice', 'Luyện 4 kỹ năng'], ['lessons', 'Bài học công thức'], ['resources', 'Khung mẫu S&W']],
+    review: [['review', 'Ôn tập'], ['vocab', 'Thẻ của tôi']],
+    redo: [['redo', 'Làm lại câu sai'], ['errors', 'Sổ tay lỗi']]
+  };
+  const SUB = { milestone: 'week', listen: 'practice', read: 'practice', speak: 'practice', write: 'practice', lesson: 'practice', unit: 'path', placement: 'path', quick: '' };
+  Object.entries(GROUPS).forEach(([g, tabs]) => tabs.forEach(([r]) => {
+    A.navGroup[r] = g;
+    const view = A.views[r];
+    if (!view) return;
+    A.views[r] = function () {
+      return `<nav class="tabs">${tabs.map(([k, t]) => `<a href="#/${k}" class="${k === r ? 'is-on' : ''}">${esc(t)}</a>`).join('')}</nav>` + view.apply(this, arguments);
+    };
+  }));
+  Object.assign(A.navGroup, SUB);
   A.boost = { logTest, partOf, predict, gather, conv, dueWrong, get redo() { return rd; } }; // để tự kiểm tra
 })();
