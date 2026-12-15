@@ -379,7 +379,7 @@ window.PATHDATA = (function () {
       learn: [R('Phân bổ 75 phút đề thật', 'Part 5 (30 câu): 10 phút\nPart 6 (16 câu): 8 phút\nPart 7 (54 câu): 55 phút\nCòn 2 phút: tô nốt câu bỏ trống (không bỏ trống câu nào).', null, 'Mini test này tỉ lệ thời gian giống đề thật.')],
       test: { src: [{ from: 'r5', n: 12 }, { from: 'r6', n: 2 }, { from: 'r7', n: 3 }], pass: 70, time: 30 * 60 } },
 
-    { id: 'ets', phase: 3, title: '🏁 Thi cuối khóa: Đề full ETS 120 phút', chapterTest: true, skill: 'L&R', external: true, why: 'Sức bền 120 phút liên tục: 45 phút Nghe + 75 phút Đọc, bấm giờ nghiêm ngặt, chữa đề thật kỹ.',
+    { id: 'ets', phase: 3, title: 'Thi cuối khóa: Đề full ETS 120 phút', chapterTest: true, skill: 'L&R', external: true, why: 'Sức bền 120 phút liên tục: 45 phút Nghe + 75 phút Đọc, bấm giờ nghiêm ngặt, chữa đề thật kỹ.',
       learn: [
         R('Cách làm & chữa một đề', '1. Làm liền 120 phút, không dừng (sách ETS gần nhất).\n2. Chấm, quy đổi điểm, ghi vào "Điểm thi thử" (mục Đề full L&R).\n3. Chữa: tra hết từ mới; mỗi câu sai ghi rõ VÌ SAO chọn sai và VÌ SAO đáp án đúng → Sổ tay lỗi.\n4. Ghi cặp paraphrase mới vào sổ ở bài Part 7.', null, 'Một đề chữa kỹ có giá trị hơn 3 đề chỉ chấm điểm rồi bỏ qua.')
       ],
@@ -388,9 +388,9 @@ window.PATHDATA = (function () {
 
   /* ---------- 600 từ vựng: 3 bài × 200 từ ---------- */
   const vocabUnit = (k, part) => ({ id: 'v' + part, title: `600 từ TOEIC · Phần ${part}/3 (200 từ)`, skill: 'Từ vựng',
-    why: 'Nạp từ theo CHỦ ĐỀ công sở. Mỗi từ có cụm đi kèm; bấm 🔊 để nghe phát âm. Thêm vào bộ thẻ để ôn ngắt quãng mỗi ngày.',
+    why: 'Nạp từ theo CHỦ ĐỀ công sở. Mỗi từ có cụm đi kèm; bấm “Nghe” để nghe phát âm. Thêm vào bộ thẻ để ôn ngắt quãng mỗi ngày.',
     learn: [{ vocab: part }, R('Cách học 200 từ trong 1–2 tuần', 'Mỗi ngày 1 chủ đề (40 từ): đọc → nghe → che nghĩa tự nhớ → đọc to cụm đi kèm.\nBấm "Thêm vào bộ thẻ ôn" để ôn theo hộp Leitner ở mục Từ vựng.\nTrước khi thi: lướt lại các từ đã đánh dấu khó.', null, 'Bài kiểm tra hỏi cả 2 chiều: Anh → Việt, Việt → Anh, và điền từ vào cụm.')],
-    links: [['🧠 Ôn tập ngắt quãng phần này', `#/review?part=${part}`]],
+    links: [['Ôn tập ngắt quãng phần này', `#/review?part=${part}`]],
     test: { src: [{ from: 'vocab', part, n: 25 }], pass: 80 } });
 
   /* ---------- Bài thi chương: tổng hợp các bài trong chương ---------- */
@@ -401,7 +401,7 @@ window.PATHDATA = (function () {
     { id: 4, phase: 2, title: 'Chương 4 · Đọc Part 5–7', weeks: 'Tuần 7–8' },
     { id: 5, phase: 3, title: 'Chương 5 · Giải đề thực chiến', weeks: 'Tuần 9–12' }
   ];
-  const chTest = (ch, title, src, pass, time) => ({ id: 'ch' + ch, chapterTest: true, title: `🏁 Thi chương ${ch}: ${title}`, skill: 'Tổng hợp',
+  const chTest = (ch, title, src, pass, time) => ({ id: 'ch' + ch, chapterTest: true, title: `Thi chương ${ch}: ${title}`, skill: 'Tổng hợp',
     why: 'Bài thi chung cuối chương: câu hỏi lấy ngẫu nhiên từ TẤT CẢ các bài trong chương. Đạt mới được sang chương mới.',
     learn: [R('Ôn trước khi thi chương', '1. Mở Sổ tay lỗi: đọc lại các câu sai của chương này.\n2. Lướt lại công thức / bảng ở từng bài (bấm tên bài trong trang Lộ trình).\n3. Làm bài thi một mạch, không tra cứu.', null, 'Không đạt: xem lại giải thích các câu sai, ôn đúng bài đó rồi thi lại (đề mới).')],
     test: { src, pass, time } });

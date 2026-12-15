@@ -47,7 +47,8 @@
     } catch (e) { /* dữ liệu hỏng → bắt đầu lại */ }
     return fresh();
   }
-  const save = () => localStorage.setItem(KEY, JSON.stringify(state));
+  const save = () => { localStorage.setItem(KEY, JSON.stringify(state)); if (window.App && window.App.onSave) window.App.onSave(); };
+  const tomb = (id) => { state.del = state.del || {}; state.del[id] = today(); }; // đánh dấu đã xóa để máy khác không đồng bộ ngược lại
 
   /* ---------- logic lộ trình ---------- */
   function phaseIndexOf(d) { // -1: trước lộ trình, 0..4, 5: đã xong
@@ -170,7 +171,7 @@
     const weekStart = addDays(P.start, (wk - 1) * 7);
     let hero;
     if (pi < 0) hero = `<h1>Lộ trình bắt đầu ngày ${fmt(P.start)}</h1><p>Còn ${diffDays(t, P.start)} ngày nữa. Hãy chuẩn bị tài liệu và lịch học.</p>`;
-    else if (pi >= P.phases.length) hero = `<h1>Đã hoàn thành lộ trình 20 tuần 🎉</h1><p>Ghi lại điểm thi chính thức trong mục Điểm thi thử.</p>`;
+    else if (pi >= P.phases.length) hero = `<h1>Đã hoàn thành lộ trình 20 tuần</h1><p>Ghi lại điểm thi chính thức trong mục Điểm thi thử.</p>`;
     else hero = `<div class="eyebrow">Tuần ${wk}/20 · Tháng ${ph.month}${ph.note ? ' · ' + esc(ph.note) : ''}</div><h1>${esc(ph.focus)}</h1>
       <div class="bar"><i style="width:${pct(diffDays(P.start, t) + 1, diffDays(P.start, P.end) + 1)}%"></i></div>
       <p class="muted">Đã đi được ${diffDays(P.start, t) + 1}/${diffDays(P.start, P.end) + 1} ngày của lộ trình.</p>`;
@@ -192,7 +193,7 @@
       <div class="grid-2">
         <section class="card">
           <div class="card-head"><h2>Hôm nay · ${esc(plan.name)} ${fmt(t)}</h2><a class="btn btn-sm" href="#/timer">▶ Bắt đầu ca học</a></div>
-          ${plan.rest ? `<div class="rest">😌 ${esc(plan.restText)}</div>` : plan.sessions.map((s) => sessionCard(plan, s)).join('')}
+          ${plan.rest ? `<div class="rest">${esc(plan.restText)}</div>` : plan.sessions.map((s) => sessionCard(plan, s)).join('')}
           <div class="meta"><div><b>Khung giờ</b><br>${nl(plan.time)}</div><div><b>Ghi chú thực hành</b><br>${esc(plan.note)}</div></div>
         </section>
         <section class="card">
@@ -209,6 +210,40 @@
       </div>
       ${App.dashboardExtra ? App.dashboardExtra() : ''}
       <section class="card"><h2>Đếm ngược kỳ thi</h2><div class="stats">${exams}</div></section>`;
+  };
+
+  views.milestones = function () {
+    const lr = state.scores.filter((s) => s.type === 'LR');
+    const best = lr.reduce((m, s) => Math.max(m, s.a + s.b), 0);
+    const bestOff = lr.filter((s) => s.kind === 'Chính thức').reduce((m, s) => Math.max(m, s.a + s.b), 0);
+    const M = P.milestones;
+    const cur = M.findIndex((m) => best < m.lr);
+    const steps = M.map((m, i) => {
+      const done = best >= m.lr, isCur = i === cur;
+      const prev = i ? M[i - 1].lr : 0;
+      const pc = done ? 100 : Math.max(0, Math.min(100, Math.round(((best - prev) / (m.lr - prev)) * 100)));
+      const badge = done ? `<span class="badge badge-done">Đã đạt${bestOff >= m.lr ? ' · chính thức' : ' · thi thử'}</span>`
+        : isCur ? '<span class="badge badge-active">Đang hướng tới</span>' : '<span class="badge badge-todo">Sau này</span>';
+      const plan = m.plan ? `<a class="btn btn-sm" href="#/${m.plan}">Xem kế hoạch 20 tuần</a>`
+        : '<span class="muted small">Kế hoạch học chi tiết: sẽ đặt khi đạt mốc trước.</span>';
+      return `<section class="card ms ${isCur ? 'is-current' : ''} ${done ? 'is-done' : ''}">
+        <div class="ms-score"><div class="ms-num">${m.lr}</div><div class="muted small">L ${m.l} · R ${m.r}</div></div>
+        <div class="ms-main">
+          <div class="ms-head"><span class="eyebrow">Mốc ${i + 1}</span>${badge}</div>
+          <h2>${esc(m.title)}</h2>
+          <p class="muted small">${esc(m.time)} · Speaking & Writing đi kèm: ${esc(m.sw)}</p>
+          ${!done && (isCur || best > prev) ? `<div class="bar"><i style="width:${pc}%"></i></div>` : ''}
+          <p>${esc(m.can)}</p>
+          <h3>Kỹ năng cần có</h3>
+          <ul class="ms-list">${m.skills.map((s) => `<li>${esc(s)}</li>`).join('')}</ul>
+          <p class="small"><b>Điều kiện qua mốc:</b> ${esc(m.exit)}</p>
+          <div class="toolbar">${plan}</div>
+        </div>
+      </section>`;
+    }).join('');
+    return `<h1 class="page-title">Cột mốc tới 990</h1>
+      <p class="muted">Bốn mốc điểm Listening & Reading. Mốc 1 là lộ trình 20 tuần đang học; các mốc sau là khung kỹ năng, kế hoạch chi tiết sẽ đặt khi tới lượt. Trạng thái tự cập nhật theo điểm cao nhất trong mục Điểm thi thử${best ? ` (hiện tại: <b>${best}</b>)` : ''}.</p>
+      ${steps}`;
   };
 
   views.roadmap = function () {
@@ -325,14 +360,14 @@
       } else {
         timer.running = false;
         clearInterval(timer.int);
-        toast('Hoàn thành buổi học hôm nay! 🎉');
+        toast('Hoàn thành buổi học hôm nay!');
       }
       if (route() !== 'timer') render();
     }
     const st = timer.stages[timer.idx];
     const chip = $('#timer-chip');
     chip.hidden = !timer.running;
-    chip.textContent = `⏱ ${st.label} · ${mmss(timer.remaining)}`;
+    chip.textContent = `${st.label} · ${mmss(timer.remaining)}`;
     document.title = timer.running ? `${mmss(timer.remaining)} · ${st.label}` : 'TOEIC 20 tuần — Lộ trình ôn luyện';
     const big = $('#timer-big');
     if (big) {
@@ -535,8 +570,8 @@ Kết bài: In conclusion, I strongly believe that [restate view] because [reaso
         <p>Dữ liệu được lưu trong trình duyệt này (localStorage): ${days} ngày đã ghi, ${state.vocab.length} cụm từ, ${state.errors.length} lỗi, ${state.scores.length} điểm thi.</p>
         <p class="muted">Xuất file sao lưu định kỳ để không mất dữ liệu khi xóa lịch sử trình duyệt hoặc chuyển máy.</p>
         <div class="toolbar">
-          <button class="btn" data-action="export">⬇ Xuất file JSON</button>
-          <label class="btn btn-ghost">⬆ Nhập file JSON<input type="file" accept=".json,application/json" data-action="import" hidden></label>
+          <button class="btn" data-action="export">Xuất file JSON</button>
+          <label class="btn btn-ghost">Nhập file JSON<input type="file" accept=".json,application/json" data-action="import" hidden></label>
           <button class="btn btn-bad" data-action="reset">Xóa toàn bộ dữ liệu</button>
         </div>
       </section>
@@ -594,6 +629,7 @@ Kết bài: In conclusion, I strongly believe that [restate view] because [reaso
         if (v) {
           v.box = el.dataset.ok === '1' ? Math.min(v.box + 1, BOX_DAYS.length - 1) : 0;
           v.due = el.dataset.ok === '1' ? addDays(today(), BOX_DAYS[v.box]) : today();
+          v.t = Date.now();
           if (el.dataset.ok !== '1') { // đẩy xuống cuối hàng đợi hôm nay
             state.vocab.splice(state.vocab.indexOf(v), 1); state.vocab.push(v);
           }
@@ -602,12 +638,12 @@ Kết bài: In conclusion, I strongly believe that [restate view] because [reaso
         vocabReveal = false; render(); break;
       }
       case 'vocab-del':
-        state.vocab = state.vocab.filter((x) => x.id !== el.dataset.id); save(); render(); break;
+        tomb(el.dataset.id); state.vocab = state.vocab.filter((x) => x.id !== el.dataset.id); save(); render(); break;
       case 'error-filter': errorFilter = el.dataset.skill; render(); break;
       case 'error-del':
-        if (confirm('Xóa lỗi này?')) { state.errors = state.errors.filter((x) => x.id !== el.dataset.id); save(); render(); } break;
+        if (confirm('Xóa lỗi này?')) { tomb(el.dataset.id); state.errors = state.errors.filter((x) => x.id !== el.dataset.id); save(); render(); } break;
       case 'score-del':
-        if (confirm('Xóa điểm này?')) { state.scores = state.scores.filter((x) => x.id !== el.dataset.id); save(); render(); } break;
+        if (confirm('Xóa điểm này?')) { tomb(el.dataset.id); state.scores = state.scores.filter((x) => x.id !== el.dataset.id); save(); render(); } break;
       case 'verbs-hide': hideVerbs = !hideVerbs; render(); break;
       case 'copy':
         navigator.clipboard.writeText(P.emails[Number(el.dataset.i)].body).then(() => toast('Đã sao chép khung email'), () => toast('Không sao chép được'));
@@ -629,7 +665,7 @@ Kết bài: In conclusion, I strongly believe that [restate view] because [reaso
       case 'clear-key':
         localStorage.removeItem('toeic-roadmap-apikey'); render(); toast('Đã xóa API key'); break;
       case 'reset':
-        if (confirm('Xóa toàn bộ tiến độ, từ vựng, sổ lỗi và điểm thi? Không thể hoàn tác.')) { state = fresh(); save(); render(); toast('Đã xóa dữ liệu'); }
+        if (confirm('Xóa toàn bộ tiến độ, từ vựng, sổ lỗi và điểm thi? Không thể hoàn tác.')) { state = fresh(); state.resetAt = Date.now(); save(); render(); toast('Đã xóa dữ liệu'); }
         break;
     }
   });
@@ -712,6 +748,12 @@ Kết bài: In conclusion, I strongly believe that [restate view] because [reaso
       const t = today();
       state.log[t] = Object.assign({}, state.log[t], { [key]: true });
       save();
+    },
+    tomb,
+    replaceState(s, redraw) { // dùng khi đồng bộ: thay dữ liệu bằng bản đã gộp
+      state = Object.assign(fresh(), s);
+      localStorage.setItem(KEY, JSON.stringify(state));
+      if (redraw) render();
     },
     addErrors(list) {
       list.forEach((e) => state.errors.push(Object.assign({ id: uid(), date: today(), part: '' }, e)));

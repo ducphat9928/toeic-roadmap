@@ -8,6 +8,38 @@ window.PLAN = {
     { id: 'sw', name: 'Thi chính thức đợt 2 — TOEIC Speaking & Writing', date: '2027-04-29', target: '120–140+' }
   ],
 
+  /* Cột mốc dài hạn tới 990. Mốc 1 = lộ trình 20 tuần hiện tại; các mốc sau là khung, kế hoạch chi tiết đặt sau. */
+  milestones: [
+    {
+      id: 'm650', lr: 650, l: 350, r: 300, sw: '120–140', time: '20 tuần (11/12/2026 – 29/04/2027)', plan: 'roadmap',
+      title: 'Nền tảng vững',
+      can: 'Nghe hiểu ý chính hội thoại công sở; làm chắc Part 5 ngữ pháp cơ bản; đọc hết đề trong 75 phút dù chưa đúng hết.',
+      skills: ['Ngữ pháp lõi: từ loại, thì, hòa hợp chủ-vị, liên từ, mệnh đề quan hệ, câu điều kiện', '600 từ TOEIC cốt lõi + collocation', 'Part 1–2 ≥ 80%, Part 5 ≥ 70%', 'Chiến thuật đọc trước câu hỏi Part 3–4, skim/scan Part 7'],
+      exit: 'Một đề full L&R chính thức hoặc thi thử ≥ 650.'
+    },
+    {
+      id: 'm800', lr: 800, l: 420, r: 380, sw: '150–160', time: 'ước tính 3–4 tháng sau mốc 1',
+      title: 'Thành thạo công sở',
+      can: 'Bắt được chi tiết, số liệu và ý định người nói ở Part 3–4; làm Part 7 kịp giờ, đúng phần lớn câu suy luận.',
+      skills: ['Part 3–4: câu hỏi suy luận, “What does the man imply…”, câu có biểu đồ', 'Part 5–6: từ vựng gần nghĩa, giới từ theo cụm, câu chèn câu (Part 6)', 'Part 7: đoạn đôi/ba, câu NOT true, câu từ đồng nghĩa', 'Mở rộng lên ~1.500 từ; nghe nhiều giọng Anh, Úc, Canada'],
+      exit: '3 đề thi thử liên tiếp ≥ 800 (Listening ≥ 420, Reading ≥ 380).'
+    },
+    {
+      id: 'm900', lr: 900, l: 465, r: 435, sw: '170–180', time: 'ước tính 3–4 tháng sau mốc 2',
+      title: 'Nâng cao',
+      can: 'Sai không quá 15 câu toàn đề; còn dư 5–10 phút ở Reading để soát lại.',
+      skills: ['Bẫy paraphrase và phương án “đúng nhưng không trả lời câu hỏi”', 'Part 5 dưới 15 giây/câu; Part 7 đọc lướt toàn đoạn rồi mới chọn', 'Từ vựng học thuật–kinh doanh ~2.500 từ, thành ngữ công sở', 'Nghe tốc độ 1.1–1.25×, chép chính tả đoạn dài'],
+      exit: '3 đề thi thử liên tiếp ≥ 900; không phần nào dưới 85%.'
+    },
+    {
+      id: 'm990', lr: 990, l: 495, r: 495, sw: '190–200', time: 'ước tính 3–6 tháng sau mốc 3',
+      title: 'Tuyệt đối',
+      can: 'Sai tối đa 2–3 câu mỗi phần (thang quy đổi cho phép), không sai do bất cẩn.',
+      skills: ['Sổ lỗi đến mức từng câu: mỗi lỗi phải có quy tắc và ví dụ chống tái phạm', 'Luyện đề ETS mới nhất, phân tích 100% câu kể cả câu đúng', 'Quản lý thời gian chặt: Reading xong trong 65 phút', 'Duy trì độ chính xác khi mệt: làm 2 đề liên tiếp'],
+      exit: 'Điểm chính thức 990 (hoặc 2 đề thi thử liên tiếp 990).'
+    }
+  ],
+
   phases: [
     {
       month: 1, weeks: '1–4', start: '2026-12-11', end: '2027-01-07',

@@ -22,14 +22,24 @@
   }
   const lessonLink = (href) => {
     const ls_ = LS.filter((x) => x.practice.some((p) => p[1] === href));
-    return ls_.length ? `<div class="formula-link">📘 Ôn công thức trước khi làm: ${ls_.map((l) => `<a href="#/lesson?id=${l.id}">${esc(l.title)}</a>`).join(' · ')}</div>` : '';
+    return ls_.length ? `<div class="formula-link">Ôn công thức trước khi làm: ${ls_.map((l) => `<a href="#/lesson?id=${l.id}">${esc(l.title)}</a>`).join(' · ')}</div>` : '';
   };
 
   /* =================== Đọc to (Text-to-Speech) =================== */
-  const MALE = /(guy|david|mark|george|ryan|christopher|eric|andrew|brian|roger|steffan|william|james|thomas|liam|daniel|male)/i;
-  const FEMALE = /(aria|jenny|zira|susan|hazel|libby|sonia|natasha|emma|ava|michelle|ana|clara|female|samantha|karen|moira|catherine)/i;
-  let voices = [];
-  const loadVoices = () => { voices = speechSynthesis.getVoices().filter((v) => /^en[-_]/i.test(v.lang)); };
+  // Tên giọng: Windows/Edge ghi rõ tên người; Google TTS trên Android dùng mã (vd en-us-x-iog-local) → nhận theo mã
+  const MALE = /(guy|david|mark|george|ryan|christopher|eric|andrew|brian|roger|steffan|william|james|thomas|liam|daniel|\bmale|-x-(iog|iol|iom|tpd|gbb|gbd|rjs)-)/i;
+  const FEMALE = /(aria|jenny|zira|susan|hazel|libby|sonia|natasha|emma|ava|michelle|ana|clara|female|samantha|karen|moira|catherine|-x-(sfg|iob|tpc|tpf|gba|gbc|gbg|fis)-)/i;
+  const ACCENTS = { mix: { label: 'Mỹ + Anh (giống đề thật)', re: /^en[-_](us|gb)/i }, us: { label: 'Chỉ giọng Mỹ', re: /^en[-_]us/i }, gb: { label: 'Chỉ giọng Anh', re: /^en[-_]gb/i } };
+  const accent = () => ACCENTS[localStorage.getItem('toeic-accent')] ? localStorage.getItem('toeic-accent') : 'mix';
+  let allVoices = [], voices = [];
+  const loadVoices = () => {
+    allVoices = speechSynthesis.getVoices().filter((v) => /^en[-_]/i.test(v.lang));
+    const pref = allVoices.filter((v) => ACCENTS[accent()].re.test(v.lang));
+    const usgb = allVoices.filter((v) => ACCENTS.mix.re.test(v.lang));
+    voices = pref.length ? pref : usgb.length ? usgb : allVoices;
+    // giọng chạy offline trước (ổn định), giọng mạng (Online/Natural) của Edge cũng giữ vì nghe tự nhiên
+    voices.sort((a, b) => (/natural|online/i.test(b.name) - /natural|online/i.test(a.name)));
+  };
   if ('speechSynthesis' in window) { loadVoices(); speechSynthesis.onvoiceschanged = loadVoices; }
   let rate = 0.95;
   function voiceFor(g, seed) {
@@ -45,12 +55,34 @@
       const u = new SpeechSynthesisUtterance(text);
       const v = voiceFor(g, seed);
       if (v) { u.voice = v; u.lang = v.lang; } else u.lang = 'en-US';
-      if (!v || !(g === 'M' ? MALE : FEMALE).test(v.name)) u.pitch = g === 'M' ? 0.75 : 1.2;
+      // chỉ chỉnh cao độ rất nhẹ khi máy không có giọng nam/nữ riêng (chỉnh mạnh làm méo tiếng)
+      if (v && !MALE.test(v.name) && !FEMALE.test(v.name)) u.pitch = g === 'M' ? 0.92 : 1.05;
       u.rate = rate;
       u.onend = u.onerror = () => res();
       speechSynthesis.speak(u);
     });
   }
+  // phần chọn giọng trong mục Cài đặt
+  const voicePanel = () => {
+    const us = allVoices.filter((v) => ACCENTS.us.re.test(v.lang)).length, gb = allVoices.filter((v) => ACCENTS.gb.re.test(v.lang)).length;
+    return `<section class="card">
+      <h2>Giọng đọc phần Nghe</h2>
+      <p class="muted">Máy này có ${us} giọng Mỹ và ${gb} giọng Anh. Đề TOEIC thật dùng giọng Mỹ, Anh, Úc, Canada; nên luyện với cả Mỹ và Anh.</p>
+      <div class="toolbar">
+        <select data-action="tts-accent" style="width:auto">${Object.entries(ACCENTS).map(([k, a]) => `<option value="${k}" ${k === accent() ? 'selected' : ''}>${a.label}</option>`).join('')}</select>
+        <button class="btn btn-ghost" data-action="tts-test">Nghe thử</button>
+      </div>
+      ${window.AndroidBridge ? '<p class="muted small">Giọng nghe chưa tự nhiên hoặc thiếu giọng Anh? Vào Cài đặt điện thoại → Quản lý chung / Hệ thống → Ngôn ngữ → Chuyển văn bản thành giọng nói → chọn <b>Dịch vụ lời nói của Google</b> → Cài đặt → Cài đặt dữ liệu giọng nói → tải <b>English (United States)</b> và <b>English (United Kingdom)</b>. Sau đó mở lại app.</p>' : ''}
+    </section>`;
+  };
+  if (A.views.settings) { const o = A.views.settings; A.views.settings = function () { return o() + voicePanel(); }; }
+  document.addEventListener('change', (ev) => {
+    if (ev.target.dataset && ev.target.dataset.action === 'tts-accent') { localStorage.setItem('toeic-accent', ev.target.value); loadVoices(); A.toast('Đã đổi giọng đọc'); }
+  });
+  document.addEventListener('click', (ev) => {
+    const b = ev.target.closest('[data-action="tts-test"]');
+    if (b) playSeq([{ text: 'Good morning. The quarterly report is due on Friday.', g: 'W', seed: 0 }, { text: 'Thanks. I will send it to the finance team this afternoon.', g: 'M', seed: 1 }]);
+  });
   const stopSpeak = () => { if ('speechSynthesis' in window) speechSynthesis.cancel(); };
   let playToken = 0;
   async function playSeq(items) {
@@ -276,8 +308,8 @@
   }
   function aiBlock(r) {
     if (!r) return '';
-    if (r.loading) return '<div class="ai-box muted">⏳ Claude đang chấm…</div>';
-    if (r.error) return `<div class="ai-box ai-err">⚠ ${esc(r.error)}</div>`;
+    if (r.loading) return '<div class="ai-box muted">Claude đang chấm…</div>';
+    if (r.error) return `<div class="ai-box ai-err">${esc(r.error)}</div>`;
     return `<div class="ai-box">
       <div class="ai-score">Claude chấm: <b>${esc(r.score)}/${esc(r.max)}</b></div>
       <p>${esc(r.summary)}</p>
@@ -328,7 +360,7 @@
         }).join('');
         const visible = g.show || ls.submitted || showText;
         const qText = it.q ? esc(it.q) : g.transcript && visible ? `<i>${esc(g.transcript)}</i>` : visible ? '' : '<span class="muted small">(nghe câu hỏi và chọn đáp án)</span>';
-        const expl = ls.submitted && (it.f || it.why) ? `<div class="why">${it.type ? `<span class="badge badge-todo">${esc(it.type)}</span> ` : ''}${it.f ? `<div class="fx">📐 <b>Công thức:</b> ${esc(it.f)}</div>` : ''}${it.why ? `<div>💡 ${esc(it.why)}</div>` : ''}</div>` : '';
+        const expl = ls.submitted && (it.f || it.why) ? `<div class="why">${it.type ? `<span class="badge badge-todo">${esc(it.type)}</span> ` : ''}${it.f ? `<div class="fx"><b>Công thức:</b> ${esc(it.f)}</div>` : ''}${it.why ? `<div>${esc(it.why)}</div>` : ''}</div>` : '';
         return `<div class="q"><div class="q-text"><b>${n}.</b> ${qText}</div><div class="opts ${visible ? 'col' : 'row'}">${opts}</div>${expl}</div>`;
       }).join('');
       return `<section class="card">
@@ -387,7 +419,7 @@
           return `<label class="opt ${cls}"><input type="radio" name="r-${k}" data-action="r-ans" data-k="${k}" data-v="${oi}" ${mine === oi ? 'checked' : ''} ${rs.submitted ? 'disabled' : ''}> (${LET[oi]}) ${esc(o)}</label>`;
         }).join('');
         return `<div class="q"><div class="q-text"><b>${n}.</b> ${esc(it.q)}</div><div class="opts col">${opts}</div>
-          ${rs.submitted && (it.why || it.topic) ? `<div class="why">💡 ${it.topic ? `<span class="badge badge-todo">${esc(it.topic)}</span> ` : ''}${esc(it.why || '')}</div>` : ''}</div>`;
+          ${rs.submitted && (it.why || it.topic) ? `<div class="why">${it.topic ? `<span class="badge badge-todo">${esc(it.topic)}</span> ` : ''}${esc(it.why || '')}</div>` : ''}</div>`;
       }).join('');
       return `<section class="card">${g.title ? `<h3>${esc(g.title)}</h3>` : ''}${passage}${qs}</section>`;
     }).join('');
@@ -395,7 +427,7 @@
     return `<h1 class="page-title">Reading Part ${part}</h1>
       <div class="toolbar">${[5, 6, 7].map((p) => `<a class="chip ${p === part ? 'is-on' : ''}" href="#/read?part=${p}">Part ${p}</a>`).join('')}
         ${part === 5 ? `<select data-action="r-topic"><option value="">Trộn 6 chuyên đề</option>${topics.map((t) => `<option ${t === topic ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select>` : ''}
-        <span class="timer-pill">⏱ <span id="rd-timer">${mmss(rs.limit)}</span> <small>gợi ý</small></span></div>
+        <span class="timer-pill"><span id="rd-timer">${mmss(rs.limit)}</span> <small>gợi ý</small></span></div>
       ${lessonLink(`#/read?part=${part}`)}
       ${rs.submitted ? `<div class="result-bar">Kết quả: <b>${correct}/${total}</b> (${pctOf(correct, total)}%) · ${mmss(rs.used)}
          <button class="btn btn-sm btn-ghost" data-action="r-errors">Ghi câu sai vào Sổ tay lỗi</button></div>` : ''}
@@ -558,7 +590,7 @@
     if (!sp || sp.q !== q) { cancelSpeaking(); buildSpeaking(q); }
     const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
     const cur = sp.steps[sp.idx];
-    const phaseLabel = { tts: '🔊 Đang đọc câu hỏi…', prep: '🧠 Thời gian chuẩn bị', resp: '🎙 Đang ghi âm — hãy nói!' }[sp.phase];
+    const phaseLabel = { tts: 'Đang đọc câu hỏi…', prep: 'Thời gian chuẩn bị', resp: 'Đang ghi âm — hãy nói!' }[sp.phase];
     let stage = '';
     if (sp.phase === 'idle') {
       stage = `<div class="sp-start"><p>Bài gồm ${sp.steps.filter((s) => s.resp).length} câu, đúng thời gian của đề thật. Máy sẽ đọc câu hỏi (nếu có), đếm giờ chuẩn bị, rồi <b>tự ghi âm</b> và chuyển giọng nói thành chữ để chấm.</p>
@@ -582,7 +614,7 @@
           let detail = '';
           if (s.kind === 'read' && r.refWords) detail = `<p>Độ chính xác: <b>${Math.round(r.acc * 100)}%</b> — từ <span class="miss">gạch đỏ</span> là từ máy không nghe ra (đọc thiếu hoặc phát âm chưa rõ):</p><div class="readback">${r.refWords.map((w, j) => `<span class="${r.hit[j] ? '' : 'miss'}">${esc(w)}</span>`).join(' ')}</div>`;
           if (s.kind === 'info-q') detail = `<p>Thông tin then chốt đã nói: ${r.keys.map((k) => `<span class="${r.found.includes(k) ? 'ok' : 'miss'}">${esc(k)}</span>`).join(', ')}</p><b>Câu trả lời mẫu</b><div class="tpl"><pre>${esc(s.model)}</pre></div>`;
-          if (s.kind === 'pic' && s.model) detail = `<div class="fx">📐 <b>Công thức:</b> ${esc(s.f || '')}</div><b>Bài nói mẫu (~30 giây)</b><div class="tpl"><pre>${esc(s.model)}</pre></div>`;
+          if (s.kind === 'pic' && s.model) detail = `<div class="fx"><b>Công thức:</b> ${esc(s.f || '')}</div><b>Bài nói mẫu (~30 giây)</b><div class="tpl"><pre>${esc(s.model)}</pre></div>`;
           if (s.kind === 'are' || s.kind === 'opinion') detail = checklist([{ ok: !!r.reason, text: 'Có lý do (because / the reason is …)' }].concat(s.kind === 'opinion' ? [{ ok: !!r.example, text: 'Có ví dụ (For example …)' }] : []));
           return `<section class="card">
             <h3>Câu ${i + 1}${r.score != null ? ` · ${r.score}/${r.max}` : ''}</h3>
@@ -591,7 +623,7 @@
             <p><b>Máy nghe được:</b> ${r.transcript ? esc(r.transcript) : '<i class="muted">(trống)</i>'}</p>
             <p class="small muted">${r.wc} từ · ~${r.wpm} từ/phút (nên 110–150) · ${r.fillers} lần "um/uh"</p>
             ${detail}${issueList(r.issues || [])}
-            ${r.transcript ? `<button class="btn btn-sm btn-ghost" data-action="sp-ai" data-i="${i}">🤖 Chấm chi tiết bằng Claude</button>` : ''}
+            ${r.transcript ? `<button class="btn btn-sm btn-ghost" data-action="sp-ai" data-i="${i}">Chấm chi tiết bằng Claude</button>` : ''}
             ${aiBlock(r.ai)}
           </section>`;
         }).join('');
@@ -632,16 +664,16 @@
       const r = done && ws.results[i];
       let prompt;
       if (q === 1) prompt = `${photoFig(it.photo)}${done ? `<div class="muted small">Ảnh: ${esc(it.scene)}</div>` : ''}<div>Từ bắt buộc: <b class="kw">${esc(it.words[0])}</b> / <b class="kw">${esc(it.words[1])}</b></div>`;
-      else if (q === 6) prompt = `<div class="passage"><b>From:</b> ${esc(it.from)}<br><b>Subject:</b> ${esc(it.subject)}<br><br>${nl(it.body)}</div><div class="directions">📝 ${esc(it.task)}</div>`;
-      else prompt = `<div class="directions">📝 ${esc(it.prompt)}</div>`;
+      else if (q === 6) prompt = `<div class="passage"><b>From:</b> ${esc(it.from)}<br><b>Subject:</b> ${esc(it.subject)}<br><br>${nl(it.body)}</div><div class="directions">${esc(it.task)}</div>`;
+      else prompt = `<div class="directions">${esc(it.prompt)}</div>`;
       const rows = q === 1 ? 2 : q === 6 ? 10 : 18;
       return `<section class="card">
         <h3>${q === 1 ? `Câu ${i + 1}` : 'Đề bài'}</h3>${prompt}
         <textarea rows="${rows}" data-action="w-text" data-i="${i}" ${done ? 'readonly' : ''} spellcheck="false" placeholder="Viết câu trả lời bằng tiếng Anh…">${esc(ws.texts[i])}</textarea>
         <div class="small muted"><span id="w-wc-${i}">${words(ws.texts[i]).length}</span> từ</div>
         ${r ? `<div class="grade"><div class="grade-score">${r.score}/${r.max}</div>${checklist(r.checks)}${issueList(r.issues)}
-          ${q === 1 ? `${it.f ? `<div class="fx">📐 <b>Công thức:</b> ${esc(it.f)}</div>` : ''}<div class="small">Câu mẫu: <i>${esc(it.sample)}</i></div>` : ''}
-          <div class="toolbar"><button class="btn btn-sm btn-ghost" data-action="w-ai" data-i="${i}">🤖 Chấm chi tiết bằng Claude</button>
+          ${q === 1 ? `${it.f ? `<div class="fx"><b>Công thức:</b> ${esc(it.f)}</div>` : ''}<div class="small">Câu mẫu: <i>${esc(it.sample)}</i></div>` : ''}
+          <div class="toolbar"><button class="btn btn-sm btn-ghost" data-action="w-ai" data-i="${i}">Chấm chi tiết bằng Claude</button>
           ${r.issues.length ? `<button class="btn btn-sm btn-ghost" data-action="w-errors" data-i="${i}">Ghi lỗi vào Sổ tay</button>` : ''}</div>
           ${aiBlock(r.ai)}</div>` : ''}
       </section>`;
@@ -649,7 +681,7 @@
     const total = done ? ws.results.reduce((a, r) => a + r.score, 0) : 0, max = done ? ws.results.reduce((a, r) => a + r.max, 0) : 0;
     return `<h1 class="page-title">Writing ${W_TITLES[q]}</h1>
       <div class="toolbar">${Object.keys(W_TITLES).map((k) => `<a class="chip ${+k === q ? 'is-on' : ''}" href="#/write?q=${k}">${W_TITLES[k].split(' · ')[0]}</a>`).join('')}
-        ${done ? '' : `<span class="timer-pill">⏱ <span id="w-timer">${mmss((ws.end - Date.now()) / 1000)}</span></span>`}</div>
+        ${done ? '' : `<span class="timer-pill"><span id="w-timer">${mmss((ws.end - Date.now()) / 1000)}</span></span>`}</div>
       ${lessonLink(`#/write?q=${q}`)}
       ${done ? `<div class="result-bar">Điểm ước tính: <b>${total}/${max}</b> · ${mmss(ws.used)} <small class="muted">— máy chấm theo luật (độ dài, nhiệm vụ, lỗi ngữ pháp thường gặp); bấm "Chấm chi tiết bằng Claude" để có nhận xét như giáo viên.</small></div>` : '<p class="muted">Hết giờ sẽ tự nộp bài, như thi thật. Không dùng từ điển hay công cụ sửa lỗi.</p>'}
       ${items}
@@ -681,7 +713,7 @@
           return `<a class="lesson-item ${p.done ? 'is-done' : ''} ${nx && nx.id === l.id ? 'is-next' : ''}" href="#/lesson?id=${l.id}">
             <span class="badge badge-todo">${esc(l.skill)}</span>
             <b>${esc(l.title)}</b>
-            <small>${p.done ? `✓ Đúng ${p.right}/${p.total}` : p.answered ? `Đang học ${p.answered}/${p.total}` : `${p.total} câu luyện`}${nx && nx.id === l.id ? ' · 👉 Nên học tiếp' : ''}</small>
+            <small>${p.done ? `✓ Đúng ${p.right}/${p.total}` : p.answered ? `Đang học ${p.answered}/${p.total}` : `${p.total} câu luyện`}${nx && nx.id === l.id ? ' · Nên học tiếp' : ''}</small>
           </a>`;
         }).join('')}</div></section>`).join('')}`;
   };
@@ -693,16 +725,16 @@
     l.blocks.forEach((b, i) => {
       if (stop) return;
       if (b.rule) {
-        html += `<section class="card rule"><div class="rule-tag">📘 Công thức</div><h3>${esc(b.rule)}</h3>
+        html += `<section class="card rule"><div class="rule-tag">Công thức</div><h3>${esc(b.rule)}</h3>
           <pre class="formula">${esc(b.formula)}</pre>
           ${b.examples ? `<ul class="ex">${b.examples.map((e) => `<li>${esc(e)}</li>`).join('')}</ul>` : ''}
-          ${b.tip ? `<div class="tip">💡 ${esc(b.tip)}</div>` : ''}</section>`;
+          ${b.tip ? `<div class="tip">${esc(b.tip)}</div>` : ''}</section>`;
         return;
       }
       qn++;
       const mine = lsx.answers[i];
       const answered = mine != null;
-      html += `<section class="card quiz"><div class="rule-tag quiz-tag">✏️ Bài tập ${qn}</div><div class="q-text">${esc(b.q)}</div>
+      html += `<section class="card quiz"><div class="rule-tag quiz-tag">Bài tập ${qn}</div><div class="q-text">${esc(b.q)}</div>
         <div class="opts col">${b.options.map((o, oi) => {
           const cls = answered ? (oi === b.answer ? 'opt-right' : oi === mine ? 'opt-wrong' : '') : '';
           return `<button class="opt-btn ${cls}" data-action="lq" data-id="${l.id}" data-b="${i}" data-v="${oi}" ${answered ? 'disabled' : ''}>(${LET[oi]}) ${esc(o)}</button>`;
@@ -714,7 +746,7 @@
     const idx = LS.indexOf(l), next = LS[idx + 1];
     if (p.done) {
       if (!lsx.done) { lsx.done = A.today(); A.save(); }
-      html += `<section class="card done-card"><h2>🎉 Hoàn thành bài học — đúng ${p.right}/${p.total}</h2>
+      html += `<section class="card done-card"><h2>Hoàn thành bài học — đúng ${p.right}/${p.total}</h2>
         <p>${p.right === p.total ? 'Xuất sắc! Chuyển sang luyện đề để biến công thức thành phản xạ.' : 'Đọc lại công thức ở các câu sai, sau đó luyện thêm:'}</p>
         <div class="toolbar">${l.practice.map(([t, h]) => `<a class="btn" href="${h}">Luyện ${esc(t)} →</a>`).join('')}
           <button class="btn btn-ghost" data-action="lq-reset" data-id="${l.id}">Học lại</button>
@@ -750,7 +782,7 @@
           ${todayLinks.length ? `<div class="toolbar">${todayLinks.map(([t, h]) => `<a class="btn" href="${h}">${esc(t)} →</a>`).join('')}</div>` : '<p class="muted">Hôm nay là ngày nghỉ theo lịch.</p>'}
         </section>
         <section class="card"><h2>Bài học nên học tiếp</h2>
-          ${nx ? `<a class="lesson-item is-next" href="#/lesson?id=${nx.id}"><span class="badge badge-todo">Tháng ${nx.month} · ${esc(nx.skill)}</span><b>${esc(nx.title)}</b></a>` : '<p>Đã học hết các bài 🎉</p>'}
+          ${nx ? `<a class="lesson-item is-next" href="#/lesson?id=${nx.id}"><span class="badge badge-todo">Tháng ${nx.month} · ${esc(nx.skill)}</span><b>${esc(nx.title)}</b></a>` : '<p>Đã học hết các bài</p>'}
           <a href="#/lessons" class="small">Xem tất cả bài học →</a>
         </section>
       </div>
@@ -788,7 +820,7 @@
   };
   A.dashboardExtra = function () {
     const nx = nextLesson();
-    return nx ? `<section class="card"><div class="card-head"><h2>📘 Bài học nên học tiếp</h2><a href="#/lessons" class="small">Tất cả bài học →</a></div>
+    return nx ? `<section class="card"><div class="card-head"><h2>Bài học nên học tiếp</h2><a href="#/lessons" class="small">Tất cả bài học →</a></div>
       <a class="lesson-item is-next" href="#/lesson?id=${nx.id}"><span class="badge badge-todo">Tháng ${nx.month} · ${esc(nx.skill)}</span><b>${esc(nx.title)}</b>
       <small>${lessonProgress(nx).total} câu luyện xen kẽ công thức</small></a></section>` : '';
   };
@@ -809,7 +841,7 @@
       list.push({ skill, part, mistake: `${it.q || g.transcript || g.scene || ''} → chọn ${mine == null ? '(bỏ trống)' : `(${LET[mine]}) ${it.options[mine]}`}`, fix: `(${LET[it.answer]}) ${it.options[it.answer]}${it.why ? ' — ' + it.why : ''}` });
     }));
     A.addErrors(list);
-    A.toast(list.length ? `Đã ghi ${list.length} câu sai vào Sổ tay lỗi` : 'Không có câu sai 🎉');
+    A.toast(list.length ? `Đã ghi ${list.length} câu sai vào Sổ tay lỗi` : 'Không có câu sai');
   }
   async function runAi(target, kind, task, answer, max) {
     target.ai = { loading: true }; A.render();

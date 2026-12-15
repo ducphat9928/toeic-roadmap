@@ -112,13 +112,14 @@ public class MainActivity extends Activity {
             }
         });
 
+        // Ưu tiên bộ đọc Google (giọng Mỹ/Anh tự nhiên); máy không có thì Android tự dùng bộ đọc mặc định
         tts = new TextToSpeech(this, status -> {
             if (status == TextToSpeech.SUCCESS) {
                 tts.setLanguage(Locale.US);
                 ttsReady = true;
                 js("window.__ttsReady && window.__ttsReady()");
             }
-        });
+        }, "com.google.android.tts");
         tts.setOnUtteranceProgressListener(new UtteranceProgressListener() {
             @Override public void onStart(String id) { }
             @Override public void onDone(String id) { js("window.__ttsDone && window.__ttsDone(" + id + ", true)"); }

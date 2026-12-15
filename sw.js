@@ -1,7 +1,7 @@
 'use strict';
 /* Service worker: lưu toàn bộ app vào máy để mở được cả khi không có server/mạng.
    Có mạng (server đang chạy) → luôn lấy bản mới nhất rồi cập nhật bộ nhớ đệm. */
-const CACHE = 'toeic-app-v1';
+const CACHE = 'toeic-app-v3';
 const FILES = [
   './',
   'index.html',
@@ -17,6 +17,7 @@ const FILES = [
   'js/path.js',
   'js/practice.js',
   'js/review.js',
+  'js/sync.js',
   'js/vocab600.js',
   'img/photos/apron-smile.jpg',
   'img/photos/bench-newspaper.jpg',
@@ -56,7 +57,8 @@ self.addEventListener('activate', (e) => {
 });
 self.addEventListener('fetch', (e) => {
   const req = e.request;
-  if (req.method !== 'GET' || new URL(req.url).origin !== location.origin) return;
+  const u = new URL(req.url);
+  if (req.method !== 'GET' || u.origin !== location.origin || u.pathname.startsWith('/api/')) return; // API đồng bộ: luôn đi mạng, không cache
   e.respondWith(fetch(req).then((res) => {
     if (res.ok) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(req, copy)); }
     return res;

@@ -23,8 +23,8 @@
     return s.learned ? 'learned' : 'new';
   }
   const STATUS = {
-    passed: ['✅ Đã qua', 'badge-done'], failed: ['✗ Chưa đạt, thi lại', 'badge-late'], learned: ['📝 Đã học, chưa thi', 'badge-active'],
-    new: ['📘 Chưa học', 'badge-todo'], locked: ['🔒 Khóa', 'badge-lock']
+    passed: ['Đã qua', 'badge-done'], failed: ['Chưa đạt, thi lại', 'badge-late'], learned: ['Đã học, chưa thi', 'badge-active'],
+    new: ['Chưa học', 'badge-todo'], locked: ['Khóa', 'badge-lock']
   };
   const badge = (st) => `<span class="badge ${STATUS[st][1]}">${STATUS[st][0]}</span>`;
   const current = () => U.find((u) => !isPassed(u));
@@ -107,8 +107,8 @@
     A.state.practice.push({ id: A.uid(), date: A.today(), skill: 'Lộ trình', part: u.title, score: c, max: ts.total });
     A.save();
     const next = U[U.indexOf(u) + 1];
-    if (firstPass) A.toast(u.chapterTest && next ? `🏆 Qua chương ${u.ch}! Mở ${D.chapters[next.ch - 1].title}` : next ? `🎉 Qua bài! Đã mở khóa: ${next.title}` : '🎉 Hoàn thành toàn bộ lộ trình!');
-    else if (auto) A.toast('⏰ Hết giờ — đã tự nộp bài');
+    if (firstPass) A.toast(u.chapterTest && next ? `Qua chương ${u.ch}! Mở ${D.chapters[next.ch - 1].title}` : next ? `Qua bài! Đã mở khóa: ${next.title}` : 'Hoàn thành toàn bộ lộ trình!');
+    else if (auto) A.toast('Hết giờ — đã tự nộp bài');
     A.render(); window.scrollTo(0, 0);
   }
 
@@ -123,7 +123,7 @@
     if (!ds || ds.kind !== u.dictation) buildDict(u.dictation);
     const done = ds.idx >= ds.list.length;
     const ref = ds.list[ds.idx];
-    return `<section class="card drill"><div class="card-head"><h2>✍️ Nghe chép chính tả</h2>${K.speedSelect()}</div>
+    return `<section class="card drill"><div class="card-head"><h2>Nghe chép chính tả</h2>${K.speedSelect()}</div>
       ${done ? `<p>Xong 10 câu, độ chính xác trung bình <b>${Math.round((ds.sum / ds.list.length) * 100)}%</b>.</p><button class="btn" data-action="dc-new">Làm 10 câu khác</button>`
         : `<p class="muted small">Câu ${ds.idx + 1}/10. Nghe → chép lại → kiểm tra. Có thể nghe lại nhiều lần.</p>
       <div class="toolbar"><button class="btn btn-sm" data-action="dc-play">▶ Nghe</button></div>
@@ -145,7 +145,7 @@
   }
   function shadowBlock(u) {
     if (!sh || sh.kind !== u.shadow) buildShadow(u.shadow);
-    return `<section class="card drill"><div class="card-head"><h2>🗣️ Shadowing${sh.title ? ' · ' + esc(sh.title) : ''}</h2>${K.speedSelect()}</div>
+    return `<section class="card drill"><div class="card-head"><h2>Shadowing${sh.title ? ' · ' + esc(sh.title) : ''}</h2>${K.speedSelect()}</div>
       <p class="muted small">Bấm ▶ từng câu rồi nói đuổi theo ngay. Lượt 1 nhìn chữ, lượt 2 tắt chữ.</p>
       <div class="toolbar"><button class="btn btn-sm" data-action="sh-all">▶ Nghe cả đoạn</button>
         <label class="inline"><input type="checkbox" data-action="sh-text" ${sh.show ? 'checked' : ''}> Hiện chữ</label>
@@ -157,7 +157,7 @@
   /* ---------- sổ paraphrase cá nhân ---------- */
   function notebookBlock() {
     const list = A.state.paraphrase || [];
-    return `<section class="card drill"><h2>📒 Sổ paraphrase của tôi (${list.length})</h2>
+    return `<section class="card drill"><h2>Sổ paraphrase của tôi (${list.length})</h2>
       <form data-form="para-add" class="form form-grid">
         <label>Từ trong bài <input name="a" required placeholder="vd: postpone"></label>
         <label>Từ trong đáp án <input name="b" required placeholder="vd: put off"></label>
@@ -175,18 +175,18 @@
     const have = new Set((A.state.vocab || []).map((v) => v.term.toLowerCase()));
     const added = topics.flatMap((t) => t.words).filter((w) => have.has(w[0].toLowerCase())).length;
     const total = topics.reduce((a, t) => a + t.words.length, 0);
-    return `<section class="card"><div class="card-head"><h2>📚 ${total} từ · ${topics.length} chủ đề</h2>
+    return `<section class="card"><div class="card-head"><h2>${total} từ · ${topics.length} chủ đề</h2>
         <button class="btn btn-sm" data-action="pv-add" data-p="${part}" ${added === total ? 'disabled' : ''}>${added === total ? '✓ Đã có trong bộ thẻ ôn' : `＋ Thêm vào bộ thẻ ôn (${total - added} từ mới)`}</button></div>
       <div class="toolbar">${topics.map((t, i) => `<a class="chip" href="javascript:void(0)" data-action="pv-jump" data-i="${i}">${esc(t.topic)}</a>`).join('')}</div></section>
       ${topics.map((t, i) => `<section class="card" id="vt-${i}"><h3>${i + 1}. ${esc(t.topic)}</h3><div class="table-wrap"><table class="list vocab-table">
         <thead><tr><th></th><th>Từ</th><th>Loại</th><th>Nghĩa</th><th>Cụm đi kèm</th></tr></thead><tbody>
-        ${t.words.map((w) => `<tr><td><button class="btn btn-sm btn-ghost" data-action="pv-say" data-t="${esc(w[0])}" title="Nghe phát âm">🔊</button></td><td><b>${esc(w[0])}</b></td><td class="muted small">${esc(w[1])}</td><td>${esc(w[2])}</td><td class="small"><i>${esc(w[3])}</i></td></tr>`).join('')}
+        ${t.words.map((w) => `<tr><td><button class="btn btn-sm btn-ghost" data-action="pv-say" data-t="${esc(w[0])}" title="Nghe phát âm">Nghe</button></td><td><b>${esc(w[0])}</b></td><td class="muted small">${esc(w[1])}</td><td>${esc(w[2])}</td><td class="small"><i>${esc(w[3])}</i></td></tr>`).join('')}
         </tbody></table></div></section>`).join('')}`;
   }
   const block = (b) => b.vocab ? vocabBlock(b.vocab) : b.table
-    ? `<section class="card rule"><div class="rule-tag">📊 Bảng</div><h3>${esc(b.table)}</h3><div class="table-wrap"><table class="list learn-table"><thead><tr>${b.head.map((h) => `<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${b.rows.map((r) => `<tr>${r.map((c) => `<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div></section>`
-    : `<section class="card rule"><div class="rule-tag">📘 Công thức</div><h3>${esc(b.rule)}</h3><pre class="formula">${esc(b.formula)}</pre>
-      ${b.examples ? `<ul class="ex">${b.examples.map((e) => `<li>${esc(e)}</li>`).join('')}</ul>` : ''}${b.tip ? `<div class="tip">💡 ${esc(b.tip)}</div>` : ''}</section>`;
+    ? `<section class="card rule"><div class="rule-tag">Bảng</div><h3>${esc(b.table)}</h3><div class="table-wrap"><table class="list learn-table"><thead><tr>${b.head.map((h) => `<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${b.rows.map((r) => `<tr>${r.map((c) => `<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div></section>`
+    : `<section class="card rule"><div class="rule-tag">Công thức</div><h3>${esc(b.rule)}</h3><pre class="formula">${esc(b.formula)}</pre>
+      ${b.examples ? `<ul class="ex">${b.examples.map((e) => `<li>${esc(e)}</li>`).join('')}</ul>` : ''}${b.tip ? `<div class="tip">${esc(b.tip)}</div>` : ''}</section>`;
 
   /* ---------- trang quản lý lộ trình ---------- */
   A.views.path = function () {
@@ -211,7 +211,7 @@
         <td>${act}</td></tr>`;
     };
     const FL = [['all', 'Tất cả'], ['todo', 'Chưa qua'], ['doing', 'Đã học / chưa đạt'], ['passed', 'Đã qua']];
-    return `<h1 class="page-title">🎯 Lộ trình L&R qua cửa</h1>
+    return `<h1 class="page-title">Lộ trình L&R qua cửa</h1>
       <p class="muted">Mỗi bài: <b>Học</b> công thức và bảng từ → <b>Kiểm tra</b> đủ số câu quy định. Đạt điểm yêu cầu thì bài tiếp theo mới mở. Đề kiểm tra lấy ngẫu nhiên từ ngân hàng câu hỏi, nên mỗi lần thi lại là một đề khác.</p>
       <div class="grid-2">
         <section class="card"><h2>Tiến độ</h2>
@@ -220,7 +220,7 @@
           <div class="stat-row small">${badge('passed')} ${counts.passed} · ${badge('failed')} ${counts.failed} · ${badge('learned')} ${counts.learned} · ${badge('new')} ${counts.new} · ${badge('locked')} ${counts.locked}</div>
         </section>
         <section class="card"><h2>Bài cần làm tiếp</h2>
-          ${cur ? `<a class="lesson-item is-next" href="#/unit?id=${cur.id}${get(cur.id).learned ? '&tab=test' : ''}"><span class="badge badge-todo">${esc(D.chapters[cur.ch - 1].title)}</span><b>${esc(cur.title)}</b><small>${badge(status(cur))} · Điều kiện qua: ${esc(rule(cur))}</small></a>` : '<p>🎉 Bạn đã qua toàn bộ lộ trình!</p>'}
+          ${cur ? `<a class="lesson-item is-next" href="#/unit?id=${cur.id}${get(cur.id).learned ? '&tab=test' : ''}"><span class="badge badge-todo">${esc(D.chapters[cur.ch - 1].title)}</span><b>${esc(cur.title)}</b><small>${badge(status(cur))} · Điều kiện qua: ${esc(rule(cur))}</small></a>` : '<p>Bạn đã qua toàn bộ lộ trình!</p>'}
         </section>
       </div>
       <div class="toolbar">${FL.map(([k, t]) => `<a class="chip ${f === k ? 'is-on' : ''}" href="#/path?f=${k}">${t}</a>`).join('')}</div>
@@ -230,9 +230,9 @@
         if (!list.length) return '';
         const inCh = U.filter((u) => u.ch === chp.id), done = inCh.filter(isPassed).length;
         const exam = inCh.find((u) => u.chapterTest), exSt = exam ? status(exam) : '';
-        const chBadge = exSt === 'passed' ? '<span class="badge badge-done">✅ Đã qua chương</span>' : inCh.every((u) => status(u) === 'locked') ? '<span class="badge badge-lock">🔒 Chương khóa</span>' : `<span class="badge badge-active">Đang học · ${done}/${inCh.length}</span>`;
+        const chBadge = exSt === 'passed' ? '<span class="badge badge-done">Đã qua chương</span>' : inCh.every((u) => status(u) === 'locked') ? '<span class="badge badge-lock">Chương khóa</span>' : `<span class="badge badge-active">Đang học · ${done}/${inCh.length}</span>`;
         return `<section class="card chapter"><div class="card-head"><h2>${esc(chp.title)} <small class="muted">${esc(chp.weeks)}</small></h2>${chBadge}</div>
-          <p class="muted small">${esc(ph.title)}: ${esc(ph.focus)}${exam ? ` Cuối chương: <b>${esc(exam.title.replace(/^🏁 /, ''))}</b>. Phải đạt mới sang chương tiếp theo.` : ''}</p>
+          <p class="muted small">${esc(ph.title)}: ${esc(ph.focus)}${exam ? ` Cuối chương: <b>${esc(exam.title)}</b>. Phải đạt mới sang chương tiếp theo.` : ''}</p>
           <div class="table-wrap"><table class="list path-table"><thead><tr><th>#</th><th>Bài</th><th>Điều kiện qua</th><th>Trạng thái</th><th>Tốt nhất</th><th>Số lần thi</th><th></th></tr></thead>
           <tbody>${list.map(row).join('')}</tbody></table></div></section>`;
       }).join('')}
@@ -250,9 +250,9 @@
     const st = status(u), s = get(u.id);
     const head = `<div class="crumbs"><a href="#/path">← Lộ trình qua cửa</a> · ${esc(D.chapters[u.ch - 1].title)} (${esc(D.chapters[u.ch - 1].weeks)}) · Bài ${i + 1}/${U.length}</div>
       <h1 class="page-title">${esc(u.title)} ${badge(st)}</h1>`;
-    if (st === 'locked') return `${head}<section class="card"><p>🔒 Bài này đang khóa. Hãy qua bài <a href="#/unit?id=${prev.id}"><b>${esc(prev.title)}</b></a> trước (${esc(rule(prev))}).</p></section>`;
+    if (st === 'locked') return `${head}<section class="card"><p>Bài này đang khóa. Hãy qua bài <a href="#/unit?id=${prev.id}"><b>${esc(prev.title)}</b></a> trước (${esc(rule(prev))}).</p></section>`;
     const tabs = `<div class="toolbar"><a class="chip ${tab === 'learn' ? 'is-on' : ''}" href="#/unit?id=${u.id}">1 · Học</a><a class="chip ${tab === 'test' ? 'is-on' : ''}" href="#/unit?id=${u.id}&tab=test">2 · Kiểm tra</a></div>
-      <div class="formula-link">🎯 <b>Điều kiện qua bài:</b> ${esc(rule(u))}${u.test.note ? ` · ${esc(u.test.note)}` : ''}</div>`;
+      <div class="formula-link"><b>Điều kiện qua bài:</b> ${esc(rule(u))}${u.test.note ? ` · ${esc(u.test.note)}` : ''}</div>`;
 
     if (tab !== 'test') {
       return `${head}${tabs}<p class="lead">${esc(u.why)}</p>
@@ -267,7 +267,7 @@
       const best = (A.state.scores || []).filter((x) => x.type === 'LR').map((x) => Number(x.a) + Number(x.b));
       return `${head}${tabs}<section class="card"><p>Bài này kiểm tra bằng <b>đề full ETS thật</b>: 200 câu, 120 phút. Làm trên sách rồi ghi điểm vào <a href="#/scores">Điểm thi thử</a>.</p>
         <p>Điểm L&R cao nhất đã ghi: <b>${best.length ? Math.max(...best) : 'chưa có'}</b> / cần ≥ ${u.test.target}.</p>
-        ${isPassed(u) ? '<p class="ok">✅ Đã đạt. Bạn sẵn sàng cho kỳ thi thật!</p>' : '<a class="btn" href="#/scores">Ghi điểm đề full →</a>'}</section>`;
+        ${isPassed(u) ? '<p class="ok">Đã đạt. Bạn sẵn sàng cho kỳ thi thật!</p>' : '<a class="btn" href="#/scores">Ghi điểm đề full →</a>'}</section>`;
     }
     if (!s.learned && !s.passed) return `${head}${tabs}<section class="card"><p>Hãy học phần <b>1 · Học</b> và bấm "Tôi đã học xong" trước khi kiểm tra.</p><a class="btn" href="#/unit?id=${u.id}">← Về phần Học</a></section>`;
 
@@ -286,7 +286,7 @@
           return `<label class="opt ${cls}"><input type="radio" name="pt-${k}" data-action="pt-ans" data-k="${k}" data-v="${oi}" ${mine === oi ? 'checked' : ''} ${ts.submitted ? 'disabled' : ''}> ${showTxt ? `(${LET[oi]}) ${esc(o)}` : LET[oi]}</label>`;
         }).join('');
         const qText = it.q ? esc(it.q) : g.hide && !ts.submitted ? '<span class="muted small">(nghe và chọn đáp án)</span>' : g.transcript && g.hide ? `<i>${esc(g.transcript)}</i>` : '';
-        const expl = ts.submitted && (it.f || it.why) ? `<div class="why">${it.type ? `<span class="badge badge-todo">${esc(it.type)}</span> ` : ''}${it.f ? `<div class="fx">📐 <b>Công thức:</b> ${esc(it.f)}</div>` : ''}${it.why ? `<div>💡 ${esc(it.why)}</div>` : ''}</div>` : '';
+        const expl = ts.submitted && (it.f || it.why) ? `<div class="why">${it.type ? `<span class="badge badge-todo">${esc(it.type)}</span> ` : ''}${it.f ? `<div class="fx"><b>Công thức:</b> ${esc(it.f)}</div>` : ''}${it.why ? `<div>${esc(it.why)}</div>` : ''}</div>` : '';
         return `<div class="q"><div class="q-text"><b>${n}.</b> ${qText}</div><div class="opts ${showTxt ? 'col' : 'row'}">${opts}</div>${expl}</div>`;
       }).join('');
       return `<section class="card">
@@ -298,14 +298,14 @@
     }).join('');
     const ok = ts.submitted && ts.score >= ts.need;
     const result = ts.submitted ? `<div class="result-bar ${ok ? 'pass' : 'fail'}">
-        ${ok ? '✅ <b>ĐẠT</b>' : '✗ <b>CHƯA ĐẠT</b>'}: đúng <b>${ts.score}/${ts.total}</b> (${pctOf(ts.score, ts.total)}%), cần ≥ ${ts.need}/${ts.total} · ${mmss(ts.used)}
+        ${ok ? '<b>ĐẠT</b>' : '✗ <b>CHƯA ĐẠT</b>'}: đúng <b>${ts.score}/${ts.total}</b> (${pctOf(ts.score, ts.total)}%), cần ≥ ${ts.need}/${ts.total} · ${mmss(ts.used)}
         <div class="toolbar">${ok ? (next ? `<a class="btn" href="#/unit?id=${next.id}">Bài tiếp: ${esc(next.title)} →</a>` : '<a class="btn" href="#/path">Xem lộ trình</a>')
           : `<a class="btn" href="#/unit?id=${u.id}">← Ôn lại phần Học</a><button class="btn" data-action="pt-new">Thi lại (đề mới)</button>`}
           <button class="btn btn-ghost btn-sm" data-action="pt-errors">Ghi câu sai vào Sổ tay lỗi</button></div></div>` : '';
     setTimeout(startTimer, 0);
     return `${head}${tabs}${result}
-      ${!ts.submitted ? `<div class="test-bar"><span>📋 ${ts.total} câu · cần đúng ≥ <b>${ts.need}</b></span>${ts.limit ? `<span>⏱ <b id="pt-remain">${mmss(ts.limit - (Date.now() - ts.start) / 1000)}</b></span>` : ''}${hasAudio ? K.speedSelect() : ''}</div>` : ''}
-      ${s.attempts.length && !ts.submitted ? `<p class="muted small">Đã thi ${s.attempts.length} lần · tốt nhất ${s.best}%${s.passed ? ' · ✅ đã qua (thi lại để ôn)' : ''}</p>` : ''}
+      ${!ts.submitted ? `<div class="test-bar"><span>${ts.total} câu · cần đúng ≥ <b>${ts.need}</b></span>${ts.limit ? `<span><b id="pt-remain">${mmss(ts.limit - (Date.now() - ts.start) / 1000)}</b></span>` : ''}${hasAudio ? K.speedSelect() : ''}</div>` : ''}
+      ${s.attempts.length && !ts.submitted ? `<p class="muted small">Đã thi ${s.attempts.length} lần · tốt nhất ${s.best}%${s.passed ? ' · đã qua (thi lại để ôn)' : ''}</p>` : ''}
       ${body}
       <div class="toolbar">${ts.submitted ? '' : '<button class="btn" data-action="pt-submit">Nộp bài</button>'}</div>`;
   };
@@ -314,9 +314,9 @@
   const prevExtra = A.dashboardExtra;
   A.dashboardExtra = function () {
     const cur = current(), passed = U.filter(isPassed).length;
-    return `<section class="card"><div class="card-head"><h2>🎯 Lộ trình qua cửa: ${passed}/${U.length} bài</h2><a href="#/path" class="small">Quản lý tiến độ →</a></div>
+    return `<section class="card"><div class="card-head"><h2>Lộ trình qua cửa: ${passed}/${U.length} bài</h2><a href="#/path" class="small">Quản lý tiến độ →</a></div>
       <div class="bar"><i style="width:${pctOf(passed, U.length)}%"></i></div>
-      ${cur ? `<a class="lesson-item is-next" href="#/unit?id=${cur.id}${get(cur.id).learned ? '&tab=test' : ''}"><span class="badge badge-todo">Bài ${U.indexOf(cur) + 1}</span><b>${esc(cur.title)}</b><small>${badge(status(cur))} · ${esc(rule(cur))}</small></a>` : '<p>🎉 Đã qua toàn bộ lộ trình.</p>'}
+      ${cur ? `<a class="lesson-item is-next" href="#/unit?id=${cur.id}${get(cur.id).learned ? '&tab=test' : ''}"><span class="badge badge-todo">Bài ${U.indexOf(cur) + 1}</span><b>${esc(cur.title)}</b><small>${badge(status(cur))} · ${esc(rule(cur))}</small></a>` : '<p>Đã qua toàn bộ lộ trình.</p>'}
     </section>` + (prevExtra ? prevExtra() : '');
   };
   A.navGroup.unit = 'path';
@@ -343,7 +343,7 @@
           list.push({ skill: u().skill, part: u().title, mistake: `${it.q || g.transcript || g.scene || ''} → chọn ${mine == null ? '(bỏ trống)' : `(${LET[mine]}) ${it.options[mine]}`}`, fix: `(${LET[it.answer]}) ${it.options[it.answer]}${it.why ? ' — ' + it.why : ''}` });
         }));
         A.addErrors(list);
-        A.toast(list.length ? `Đã ghi ${list.length} câu sai vào Sổ tay lỗi` : 'Không có câu sai 🎉');
+        A.toast(list.length ? `Đã ghi ${list.length} câu sai vào Sổ tay lỗi` : 'Không có câu sai');
         break;
       }
       case 'dc-play': K.playSeq([{ text: ds.list[ds.idx], g: ds.idx % 2 ? 'M' : 'W', seed: ds.idx }]); break;
@@ -368,7 +368,7 @@
         }));
         A.save(); A.toast(`Đã thêm ${n} từ vào bộ thẻ ôn (mục Từ vựng)`); A.render(); break;
       }
-      case 'para-del': A.state.paraphrase = (A.state.paraphrase || []).filter((x) => x.id !== el.dataset.id); A.save(); A.render(); break;
+      case 'para-del': A.tomb(el.dataset.id); A.state.paraphrase = (A.state.paraphrase || []).filter((x) => x.id !== el.dataset.id); A.save(); A.render(); break;
       default:
     }
   });

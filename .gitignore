@@ -2,3 +2,7 @@
 *.jks
 *.keystore
 *.idsig
+dist-web/
+sync-key.txt
+.wrangler/
+node_modules/
