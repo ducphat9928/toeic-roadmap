@@ -59,6 +59,7 @@ js/app.js       lộ trình, lịch, từ vựng, sổ lỗi, điểm thi
 js/practice.js  luyện tập, chấm điểm, bài học
 js/path-data.js lộ trình L&R qua cửa: 18 bài (3 giai đoạn), phần học + ngân hàng câu kiểm tra
 js/content-listening-more.js, js/content-reading-more.js  thêm Part 3–4 (12 + 12 bài) và Part 6–7 (8 + 11 bộ)
+js/content-extra.js  thêm câu cho mọi Part (tổng: P1 26, P2 60, P3 28, P4 28, P5 80, P6 16, P7 23)
 js/vocab600.js  600 từ vựng (từ, loại từ, nghĩa, cụm đi kèm, tần suất)
 js/review.js    ôn tập từ vựng ngắt quãng (#/review)
 js/boost.js     làm lại câu sai (#/redo), thống kê & điểm ước tính, AI miễn phí, giao diện tối, nhắc học

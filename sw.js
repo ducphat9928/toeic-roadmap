@@ -1,7 +1,7 @@
 'use strict';
 /* Service worker: lưu toàn bộ app vào máy để mở được cả khi không có server/mạng.
    Có mạng (server đang chạy) → luôn lấy bản mới nhất rồi cập nhật bộ nhớ đệm. */
-const CACHE = 'toeic-app-v6';
+const CACHE = 'toeic-app-v7';
 const FILES = [
   './',
   'index.html',
@@ -10,6 +10,7 @@ const FILES = [
   'js/app.js',
   'js/content-listening-more.js',
   'js/content-reading-more.js',
+  'js/content-extra.js',
   'js/content.js',
   'js/data.js',
   'js/lessons.js',
