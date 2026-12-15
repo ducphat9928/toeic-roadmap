@@ -1,7 +1,8 @@
 'use strict';
 /* Service worker: lưu toàn bộ app vào máy để mở được cả khi không có server/mạng.
    Có mạng (server đang chạy) → luôn lấy bản mới nhất rồi cập nhật bộ nhớ đệm. */
-const CACHE = 'toeic-app-v10';
+const CACHE = 'toeic-app-v12';
+const AUDIO = 'toeic-audio-v1';
 const FILES = [
   './',
   'index.html',
@@ -17,6 +18,7 @@ const FILES = [
   'js/path-data.js',
   'js/path.js',
   'js/practice.js',
+  'js/voicepack.js',
   'js/review.js',
   'js/sync.js',
   'js/lookup.js',
@@ -52,18 +54,24 @@ const FILES = [
   'img/photos/workshop.jpg',
   'icons/app.ico',
   'icons/icon-192.png',
+  'icons/logo-96.png',
   'icons/icon-512.png'
 ];
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES)).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', (e) => {
-  e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
+  e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE && k !== AUDIO).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
 });
 self.addEventListener('fetch', (e) => {
   const req = e.request;
   const u = new URL(req.url);
   if (req.method !== 'GET' || u.origin !== location.origin || u.pathname.startsWith('/api/')) return; // API đồng bộ: luôn đi mạng, không cache
+  // giọng AI thu sẵn: lấy từ bộ nhớ đệm riêng trước (file không đổi), chưa có thì tải rồi lưu lại
+  if (u.pathname.includes('/audio/') && u.pathname.endsWith('.mp3')) {
+    e.respondWith(caches.open(AUDIO).then((c) => c.match(req).then((hit) => hit || fetch(req).then((res) => { if (res.ok) c.put(req, res.clone()); return res; }))));
+    return;
+  }
   e.respondWith(fetch(req).then((res) => {
     if (res.ok) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(req, copy)); }
     return res;

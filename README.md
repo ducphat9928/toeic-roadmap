@@ -1,4 +1,4 @@
-# TOEIC 20 tuần — Lộ trình ôn luyện
+# Học Toeic Mỗi Ngày — lộ trình TOEIC 20 tuần
 
 Ứng dụng web cá nhân để bám sát lộ trình TOEIC 5 tháng (11/12/2026 – 29/04/2027):
 L&R chính thức cuối Tuần 16 (mục tiêu 650–750+), S&W chính thức cuối Tuần 20 (mục tiêu 120–140+).

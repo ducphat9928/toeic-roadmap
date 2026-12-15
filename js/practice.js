@@ -65,8 +65,23 @@
   }
   // giọng đọc chính (Nam/Nữ) cho phần 1 người đọc: từ vựng, ví dụ, chép chính tả, tra từ (g = 'N')
   const mainG = () => (localStorage.getItem('toeic-main-voice') === 'W' ? 'W' : 'M');
+  // giọng AI thu sẵn (js/voicepack.js) cho vai g; null = dùng giọng của máy
+  const VPK = window.VOICEPACK;
+  function aiVoiceFor(g, seed) {
+    if (!VPK || !VPK.ready) return null;
+    const p = pickedName(g);
+    if (p.startsWith('kk:')) return VPK.voices.includes(p.slice(3)) ? p.slice(3) : null;
+    if (p) return null; // đã chọn đích danh 1 giọng của máy
+    const acc = accent() === 'mix' ? (Math.abs(seed) % 2 ? 'gb' : 'us') : accent();
+    return VPK.voices.find((k) => VPK.VOICES[k].accent === acc && VPK.VOICES[k].g === g) || null;
+  }
   function speak(text, g = 'W', seed = 0) {
     if (g === 'N') g = mainG();
+    const kv = aiVoiceFor(g, seed);
+    if (kv && VPK.has(text)) return VPK.play(text, kv, rate).then((r) => (r === 'err' ? ttsSpeak(text, g, seed) : undefined));
+    return ttsSpeak(text, g, seed);
+  }
+  function ttsSpeak(text, g, seed) {
     return new Promise((res) => {
       if (!('speechSynthesis' in window)) return res();
       const u = new SpeechSynthesisUtterance(text);
@@ -81,11 +96,12 @@
   }
   // phần chọn giọng trong mục Cài đặt
   function voicePickers() {
-    if (!allVoices.length) return '<p class="muted small">Chưa tải được danh sách giọng của máy.</p>';
+    if (!allVoices.length && !(VPK && VPK.ready)) return '<p class="muted small">Chưa tải được danh sách giọng của máy.</p>';
     const sorted = (g) => allVoices.slice().sort((a, b) => ((g === 'M' ? MALE : FEMALE).test(b.name) - (g === 'M' ? MALE : FEMALE).test(a.name)) || voiceLabel(a).localeCompare(voiceLabel(b)));
     const row = (g, title) => `<div class="voice-row"><label class="inline">${title} <select data-action="tts-voice" data-g="${g}">
-        <option value="">Tự động (đổi giọng theo câu)</option>
-        ${sorted(g).map((v) => `<option value="${esc(v.voiceURI || v.name)}" ${pickedName(g) === (v.voiceURI || v.name) ? 'selected' : ''}>${esc(voiceLabel(v))}</option>`).join('')}
+        <option value="">${VPK && VPK.ready ? 'Tự động (giọng AI, Mỹ/Anh theo lựa chọn ở trên)' : 'Tự động (đổi giọng theo câu)'}</option>
+        ${VPK && VPK.ready ? `<optgroup label="Giọng AI thu sẵn (tự nhiên, chạy offline)">${VPK.voices.slice().sort((a, b) => (VPK.VOICES[b].g === g) - (VPK.VOICES[a].g === g)).map((k) => { const x = VPK.VOICES[k]; return `<option value="kk:${k}" ${pickedName(g) === 'kk:' + k ? 'selected' : ''}>AI · ${x.accent === 'us' ? 'Mỹ' : 'Anh'} · ${x.g === 'M' ? 'nam' : 'nữ'} · ${x.label} ★★</option>`; }).join('')}</optgroup><optgroup label="Giọng của máy">` : ''}
+        ${sorted(g).map((v) => `<option value="${esc(v.voiceURI || v.name)}" ${pickedName(g) === (v.voiceURI || v.name) ? 'selected' : ''}>${esc(voiceLabel(v))}</option>`).join('')}${VPK && VPK.ready ? '</optgroup>' : ''}
       </select></label><button class="btn btn-sm btn-ghost" data-action="tts-try" data-g="${g}">▶ Nghe thử</button></div>`;
     return `<h3>Chọn giọng</h3><p class="muted small">Chọn rồi bấm Nghe thử để so sánh; đổi giọng bao nhiêu lần cũng được. ★ = giọng chất lượng cao.</p>
       ${row('M', 'Giọng nam')}${row('W', 'Giọng nữ')}`;
@@ -122,7 +138,8 @@
     const b = ev.target.closest('[data-action="tts-test"]');
     if (b) playSeq([{ text: 'Welcome. This is the main voice for vocabulary and examples.', g: 'N', seed: 0, gap: 700 }, { text: 'Good morning. The quarterly report is due on Friday.', g: 'W', seed: 0 }, { text: 'Thanks. I will send it to the finance team this afternoon.', g: 'M', seed: 1 }]);
   });
-  const stopSpeak = () => { if ('speechSynthesis' in window) speechSynthesis.cancel(); };
+  const stopSpeak = () => { if (VPK && VPK.stop) VPK.stop(); if ('speechSynthesis' in window) speechSynthesis.cancel(); };
+  if (VPK && VPK.load) VPK.load().then((ok) => { if (ok && A.route() === 'settings') A.render(); });
   let playToken = 0;
   async function playSeq(items) {
     stopSpeak();

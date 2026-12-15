@@ -570,3 +570,4 @@ ol.shadow { padding-left: 20px; line-height: 1.9; }
 .tasks li.ok .tk { color: var(--ok); font-weight: 700; }
 .session.is-done .sbox, td.st-done .sbox { color: #fff; }
 .voice-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 6px 0; } .voice-row select { max-width: 100%; }
+.logo { object-fit: cover; padding: 0; background: none; }

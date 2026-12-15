@@ -20,6 +20,8 @@ New-Item -ItemType Directory -Force "$out\assets\www", "$out\classes", "$out\dex
 Write-Host '1/7 Chep giao dien web vao assets...'
 foreach ($f in @('index.html', 'manifest.webmanifest')) { Copy-Item (Join-Path $root $f) "$out\assets\www\" }
 foreach ($d in @('css', 'js', 'img', 'icons')) { Copy-Item (Join-Path $root $d) "$out\assets\www\$d" -Recurse }
+# giọng AI thu sẵn (tools/make-voices.py): chỉ chép khi đã có
+if (Test-Path (Join-Path $root 'audio\manifest.json')) { Copy-Item (Join-Path $root 'audio') "$out\assets\www\audio" -Recurse }
 
 Write-Host '2/7 Tai nguyen + icon...'
 Copy-Item "$and\res\*" "$out\res" -Recurse

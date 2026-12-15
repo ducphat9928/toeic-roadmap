@@ -518,7 +518,7 @@
     const chip = $('#timer-chip');
     chip.hidden = !timer.running;
     chip.textContent = `${st.label} · ${mmss(timer.remaining)}`;
-    document.title = timer.running ? `${mmss(timer.remaining)} · ${st.label}` : 'TOEIC 20 tuần — Lộ trình ôn luyện';
+    document.title = timer.running ? `${mmss(timer.remaining)} · ${st.label}` : 'Học Toeic Mỗi Ngày';
     const big = $('#timer-big');
     if (big) {
       big.textContent = mmss(timer.remaining);

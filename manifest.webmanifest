@@ -1,6 +1,6 @@
 {
-  "name": "TOEIC 20 tuần — Lộ trình ôn luyện",
-  "short_name": "TOEIC 20 tuần",
+  "name": "Học Toeic Mỗi Ngày",
+  "short_name": "Học Toeic Mỗi Ngày",
   "description": "Lộ trình, bài học, luyện đề, ôn từ vựng TOEIC — chạy trên máy, không cần internet.",
   "start_url": "./#/",
   "scope": "./",

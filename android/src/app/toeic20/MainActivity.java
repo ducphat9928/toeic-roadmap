@@ -172,6 +172,7 @@ public class MainActivity extends Activity {
         if (l.endsWith(".jpg") || l.endsWith(".jpeg")) return "image/jpeg";
         if (l.endsWith(".svg")) return "image/svg+xml";
         if (l.endsWith(".ico")) return "image/x-icon";
+        if (l.endsWith(".mp3")) return "audio/mpeg";
         return "application/octet-stream";
     }
 
