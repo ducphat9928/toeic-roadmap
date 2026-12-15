@@ -571,3 +571,12 @@ ol.shadow { padding-left: 20px; line-height: 1.9; }
 .session.is-done .sbox, td.st-done .sbox { color: #fff; }
 .voice-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 6px 0; } .voice-row select { max-width: 100%; }
 .logo { object-fit: cover; padding: 0; background: none; }
+/* thanh lượt AI */
+.ai-usage { margin: 8px 0; display: flex; flex-direction: column; gap: 4px; font-size: .85rem; width: 100%; }
+.au-row { display: grid; grid-template-columns: 120px 1fr auto; gap: 8px; align-items: center; }
+.au-bar { height: 8px; background: var(--subtle); border-radius: 4px; overflow: hidden; border: 1px solid var(--line); }
+.au-bar i { display: block; height: 100%; background: var(--ok); }
+.au-bar i.warn { background: #d08a1f; }
+.au-bar i.full { background: var(--bad, #c0392b); }
+.au-num { font-variant-numeric: tabular-nums; color: var(--muted); white-space: nowrap; }
+@media (max-width: 500px) { .au-row { grid-template-columns: 96px 1fr; } .au-num { grid-column: 2; } }

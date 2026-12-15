@@ -21,7 +21,12 @@ Write-Host '1/7 Chep giao dien web vao assets...'
 foreach ($f in @('index.html', 'manifest.webmanifest')) { Copy-Item (Join-Path $root $f) "$out\assets\www\" }
 foreach ($d in @('css', 'js', 'img', 'icons')) { Copy-Item (Join-Path $root $d) "$out\assets\www\$d" -Recurse }
 # giọng AI thu sẵn (tools/make-voices.py): chỉ chép khi đã có
-if (Test-Path (Join-Path $root 'audio\manifest.json')) { Copy-Item (Join-Path $root 'audio') "$out\assets\www\audio" -Recurse }
+$vm = Join-Path $root 'audio\manifest.json'
+if (Test-Path $vm) {
+  New-Item -ItemType Directory -Force "$out\assets\www\audio" | Out-Null
+  Copy-Item $vm "$out\assets\www\audio\"
+  foreach ($v in (Get-Content $vm -Raw -Encoding UTF8 | ConvertFrom-Json).voices) { Copy-Item (Join-Path $root "audio\$v") "$out\assets\www\audio\$v" -Recurse }
+}
 
 Write-Host '2/7 Tai nguyen + icon...'
 Copy-Item "$and\res\*" "$out\res" -Recurse

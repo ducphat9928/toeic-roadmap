@@ -725,7 +725,7 @@
             <p><b>Máy nghe được:</b> ${r.transcript ? esc(r.transcript) : '<i class="muted">(trống)</i>'}</p>
             <p class="small muted">${r.wc} từ · ~${r.wpm} từ/phút (nên 110–150) · ${r.fillers} lần "um/uh"</p>
             ${detail}${issueList(r.issues || [])}
-            ${r.transcript ? `<button class="btn btn-sm btn-ghost" data-action="sp-ai" data-i="${i}">Chấm & sửa bài bằng AI</button>` : ''}
+            ${r.transcript ? `<button class="btn btn-sm btn-ghost" data-action="sp-ai" data-i="${i}">Chấm & sửa bài bằng AI</button><div class="ai-usage" data-ai-usage></div>` : ''}
             ${aiBlock(r.ai)}
           </section>`;
         }).join('');
@@ -775,7 +775,7 @@
         <div class="small muted"><span id="w-wc-${i}">${words(ws.texts[i]).length}</span> từ</div>
         ${r ? `<div class="grade"><div class="grade-score">${r.score}/${r.max}</div>${checklist(r.checks)}${issueList(r.issues)}
           ${q === 1 ? `${it.f ? `<div class="fx"><b>Công thức:</b> ${esc(it.f)}</div>` : ''}<div class="small">Câu mẫu: <i>${esc(it.sample)}</i></div>` : ''}
-          <div class="toolbar"><button class="btn btn-sm btn-ghost" data-action="w-ai" data-i="${i}">Chấm & sửa bài bằng AI</button>
+          <div class="toolbar"><button class="btn btn-sm btn-ghost" data-action="w-ai" data-i="${i}">Chấm & sửa bài bằng AI</button><div class="ai-usage" data-ai-usage></div>
           ${r.issues.length ? `<button class="btn btn-sm btn-ghost" data-action="w-errors" data-i="${i}">Ghi lỗi vào Sổ tay</button>` : ''}</div>
           ${aiBlock(r.ai)}</div>` : ''}
       </section>`;

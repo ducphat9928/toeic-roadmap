@@ -7,7 +7,10 @@ from kokoro_onnx import Kokoro
 
 root = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 model_dir, voices = sys.argv[1], sys.argv[2:]
-k = Kokoro(os.path.join(model_dir, 'kokoro-v1.0.onnx'), os.path.join(model_dir, 'voices-v1.0.bin'))
+import onnxruntime as rt
+so = rt.SessionOptions(); so.intra_op_num_threads = int(os.environ.get('KOKORO_THREADS', os.cpu_count() // 2 or 1))  # = số nhân thật
+sess = rt.InferenceSession(os.path.join(model_dir, 'kokoro-v1.0.onnx'), so, providers=['CPUExecutionProvider'])
+k = Kokoro.from_session(sess, os.path.join(model_dir, 'voices-v1.0.bin'))
 corpus = json.load(open(os.path.join(root, 'tools', 'voice-corpus.json'), encoding='utf-8'))
 
 def mp3(samples, sr, path):

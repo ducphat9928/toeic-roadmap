@@ -712,6 +712,7 @@ Kết bài: In conclusion, I strongly believe that [restate view] because [reaso
       <section class="card">
         <h2>AI chấm & sửa bài</h2>
         <p class="muted">Mặc định dùng <b>AI miễn phí</b> chạy trên Cloudflare của bạn (giới hạn số lượt mỗi ngày để không phát sinh phí): chấm Writing/Speaking, sửa lỗi từng câu, viết bản tốt hơn, giải thích câu sai. Muốn nhận xét kỹ hơn thì nhập API key Claude (tính phí theo tài khoản Anthropic của bạn); để trống là dùng AI miễn phí.</p>
+        <h3>Lượt AI miễn phí hôm nay</h3><div class="ai-usage" data-ai-usage></div>
         <form data-form="api-key" class="form form-row">
           <input type="password" name="key" placeholder="sk-ant-…" value="${localStorage.getItem('toeic-roadmap-apikey') ? '••••••••••••' : ''}" autocomplete="off">
           <button class="btn">Lưu key</button>

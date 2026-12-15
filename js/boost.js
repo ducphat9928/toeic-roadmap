@@ -154,7 +154,7 @@
           ${r.scene ? `<div class="scene small">Mô tả ảnh: ${esc(r.scene)}</div>` : ''}
           ${listen ? `<details open><summary>Transcript</summary>${K.transcriptBox(r.audio)}</details>` : ''}
           ${aiExplainBlock(rd.ai)}
-          <div class="toolbar"><button class="btn" data-action="rd-next">${rd.i + 1 < rd.queue.length ? 'Câu tiếp →' : 'Xong'}</button>${rd.chosen !== r.answer && (!rd.ai || rd.ai.error) ? '<button class="btn btn-ghost" data-action="rd-ai">Vì sao sai? Hỏi AI</button>' : ''}</div>` : ''}
+          <div class="toolbar"><button class="btn" data-action="rd-next">${rd.i + 1 < rd.queue.length ? 'Câu tiếp →' : 'Xong'}</button>${rd.chosen !== r.answer && (!rd.ai || rd.ai.error) ? '<button class="btn btn-ghost" data-action="rd-ai">Vì sao sai? Hỏi AI</button>' : ''}</div>${rd.chosen !== r.answer ? '<div class="ai-usage" data-ai-usage></div>' : ''}` : ''}
       </section>
       <p class="muted small">Đúng ${rd.right}/${rd.total} trong lượt này.</p>`;
   };
@@ -166,11 +166,38 @@
     try { r = await fetch(AI_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ system, user }) }); }
     catch (e) { throw new Error('Không kết nối được AI (cần có mạng).'); }
     const j = await r.json().catch(() => ({}));
+    if (j.usage) setUsage(j.usage);
     if (r.status === 429) throw new Error(`Đã dùng hết ${j.limit || ''} lượt AI miễn phí hôm nay (giới hạn để không phát sinh phí). Mai dùng tiếp.`);
     if (!r.ok) throw new Error('AI chưa trả lời được (' + (j.error || r.status) + '). Thử lại sau.');
     return String(j.text || '').trim();
   }
   A.freeAI = freeAI;
+
+  /* Thanh % lượt AI đã dùng hôm nay của từng bên (Cloudflare, Gemini). Chèn <div data-ai-usage></div> ở đâu cũng được. */
+  let usage = null, usageAt = 0;
+  function setUsage(u) { usage = u; usageAt = Date.now(); fillUsage(); }
+  function usageHtml() {
+    if (!usage) return '<span class="muted small">Đang tải số lượt AI…</span>';
+    const bar = (name, x) => {
+      if (!x || !x.on) return '';
+      const p = Math.min(100, Math.round((x.used / x.limit) * 100));
+      return `<div class="au-row"><span class="au-name">${name}</span><div class="au-bar"><i class="${p >= 100 ? 'full' : p >= 80 ? 'warn' : ''}" style="width:${p}%"></i></div><span class="au-num">${x.used}/${x.limit} · ${p}%</span></div>`;
+    };
+    const left = [usage.cf, usage.gemini].filter((x) => x && x.on).reduce((a, x) => a + Math.max(0, x.limit - x.used), 0);
+    return `${bar('AI Cloudflare', usage.cf)}${bar('Gemini (dự phòng)', usage.gemini)}<div class="muted small">Còn ${left} lượt hôm nay · dùng hết bên trên thì tự chuyển sang bên dưới · về 0 lúc 0h</div>`;
+  }
+  function fillUsage() {
+    const els = document.querySelectorAll('[data-ai-usage]');
+    if (!els.length) return;
+    els.forEach((el) => { el.innerHTML = usageHtml(); });
+    if (Date.now() - usageAt > 60000 && navigator.onLine !== false) {
+      usageAt = Date.now();
+      fetch(AI_URL + '?usage=1').then((r) => (r.ok ? r.json() : null)).then((u) => { if (u && u.cf) setUsage(u); }).catch(() => {});
+    }
+  }
+  const view = document.getElementById('view');
+  if (view) new MutationObserver(() => { if (view.querySelector('[data-ai-usage]:empty')) fillUsage(); }).observe(view, { childList: true, subtree: true });
+  A.aiUsage = { get: () => usage, fill: fillUsage };
   const EXPLAIN_SYS = 'Bạn là giáo viên luyện thi TOEIC cho người Việt. Trả lời bằng tiếng Việt, ngắn gọn, chính xác, chỉ dựa vào đề bài được cho. Không chào hỏi, không nhắc lại đề.';
   function explainPrompt(r, mine) {
     const ctx = [r.title, r.text, (r.docs || []).join('\n\n'), r.transcript, r.scene ? 'Mô tả ảnh: ' + r.scene : ''].filter(Boolean).join('\n').slice(0, 3000);
