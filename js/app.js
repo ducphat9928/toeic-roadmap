@@ -690,11 +690,20 @@ Kết bài: In conclusion, I strongly believe that [restate view] because [reaso
     $('#view').innerHTML = views[r]();
     const nav = (App.navGroup && App.navGroup[r]) || r;
     document.querySelectorAll('#nav a').forEach((a) => a.classList.toggle('is-active', a.dataset.route === nav));
+    // menu dưới (điện thoại): mục nằm trong "Thêm" đang mở thì tô nút Thêm, và đóng bảng Thêm
+    const navEl = $('#nav'), more = $('#nav .nav-more');
+    if (navEl && more) { navEl.classList.remove('open'); more.setAttribute('aria-expanded', 'false'); more.classList.toggle('is-active', !!$('#nav a.nav-x.is-active')); }
     const t = today(), pi = phaseIndexOf(t);
     $('#topbar-sub').textContent = pi < 0 ? `Bắt đầu ${fmt(P.start)}` : pi >= P.phases.length ? 'Đã hoàn thành lộ trình' : `Tuần ${weekOf(t)}/20 · Tháng ${pi + 1}`;
     timerTick();
   }
   window.addEventListener('hashchange', () => { window.scrollTo(0, 0); render(); });
+  // bấm ra ngoài hoặc bấm 1 mục → đóng bảng "Thêm" của menu dưới
+  document.addEventListener('click', (ev) => {
+    const n = $('#nav');
+    if (!n || !n.classList.contains('open') || ev.target.closest('.nav-more')) return;
+    if (!ev.target.closest('#nav') || ev.target.closest('#nav a')) { n.classList.remove('open'); $('#nav .nav-more').setAttribute('aria-expanded', 'false'); }
+  });
 
   /* ---------- sự kiện ---------- */
   document.addEventListener('click', (ev) => {
@@ -702,6 +711,7 @@ Kết bài: In conclusion, I strongly believe that [restate view] because [reaso
     if (!el) return;
     const a = el.dataset.action;
     switch (a) {
+      case 'nav-more': { const n = $('#nav'); const open = n.classList.toggle('open'); el.setAttribute('aria-expanded', String(open)); break; }
       case 'week-nav': weekOffset = el.dataset.dir === '0' ? 0 : weekOffset + Number(el.dataset.dir); render(); break;
       case 'timer-toggle':
         if (timer.running) { timer.running = false; clearInterval(timer.int); }

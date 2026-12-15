@@ -27,8 +27,8 @@
 
   /* =================== Đọc to (Text-to-Speech) =================== */
   // Tên giọng: Windows/Edge ghi rõ tên người; Google TTS trên Android dùng mã (vd en-us-x-iog-local) → nhận theo mã
-  const MALE = /(guy|david|mark|george|ryan|christopher|eric|andrew|brian|roger|steffan|william|james|thomas|liam|daniel|\bmale|-x-(iog|iol|iom|tpd|gbb|gbd|rjs)-)/i;
-  const FEMALE = /(aria|jenny|zira|susan|hazel|libby|sonia|natasha|emma|ava|michelle|ana|clara|female|samantha|karen|moira|catherine|-x-(sfg|iob|tpc|tpf|gba|gbc|gbg|fis)-)/i;
+  const MALE = /(guy|david|mark|george|ryan|christopher|eric|andrew|brian|roger|steffan|william|james|thomas|liam|daniel|\bmale|-x-(iol|iom|tpd|gbb|gbd|rjs)-)/i;
+  const FEMALE = /(aria|jenny|zira|susan|hazel|libby|sonia|natasha|emma|ava|michelle|ana|clara|female|samantha|karen|moira|catherine|-x-(sfg|iob|iog|tpc|tpf|gba|gbc|gbg|fis)-)/i;
   const ACCENTS = { mix: { label: 'Mỹ + Anh (giống đề thật)', re: /^en[-_](us|gb)/i }, us: { label: 'Chỉ giọng Mỹ', re: /^en[-_]us/i }, gb: { label: 'Chỉ giọng Anh', re: /^en[-_]gb/i } };
   const accent = () => ACCENTS[localStorage.getItem('toeic-accent')] ? localStorage.getItem('toeic-accent') : 'mix';
   let allVoices = [], voices = [];
@@ -41,7 +41,7 @@
     voices.sort((a, b) => (/natural|online/i.test(b.name) - /natural|online/i.test(a.name)));
   };
   if ('speechSynthesis' in window) { loadVoices(); speechSynthesis.onvoiceschanged = loadVoices; }
-  let rate = 0.95;
+  let rate = +localStorage.getItem('toeic-rate') || (window.AndroidBridge ? 0.9 : 0.95); // tốc độ đọc được nhớ lại
   function voiceFor(g, seed) {
     if (!voices.length) return null;
     const re = g === 'M' ? MALE : FEMALE;
@@ -72,11 +72,13 @@
         <select data-action="tts-accent" style="width:auto">${Object.entries(ACCENTS).map(([k, a]) => `<option value="${k}" ${k === accent() ? 'selected' : ''}>${a.label}</option>`).join('')}</select>
         <button class="btn btn-ghost" data-action="tts-test">Nghe thử</button>
       </div>
+      ${window.AndroidBridge ? `<label class="inline"><input type="checkbox" data-action="tts-hq" ${localStorage.getItem('toeic-tts-hq') !== '0' ? 'checked' : ''}> Dùng giọng chất lượng cao khi có mạng (tự chuyển sang giọng trong máy khi mất mạng)</label>` : ''}
       ${window.AndroidBridge ? '<p class="muted small">Giọng nghe chưa tự nhiên hoặc thiếu giọng Anh? Vào Cài đặt điện thoại → Quản lý chung / Hệ thống → Ngôn ngữ → Chuyển văn bản thành giọng nói → chọn <b>Dịch vụ lời nói của Google</b> → Cài đặt → Cài đặt dữ liệu giọng nói → tải <b>English (United States)</b> và <b>English (United Kingdom)</b>. Sau đó mở lại app.</p>' : ''}
     </section>`;
   };
   if (A.views.settings) { const o = A.views.settings; A.views.settings = function () { return o() + voicePanel(); }; }
   document.addEventListener('change', (ev) => {
+    if (ev.target.dataset && ev.target.dataset.action === 'tts-hq') { localStorage.setItem('toeic-tts-hq', ev.target.checked ? '1' : '0'); A.toast(ev.target.checked ? 'Đã bật giọng chất lượng cao' : 'Chỉ dùng giọng trong máy'); }
     if (ev.target.dataset && ev.target.dataset.action === 'tts-accent') { localStorage.setItem('toeic-accent', ev.target.value); loadVoices(); A.toast('Đã đổi giọng đọc'); }
   });
   document.addEventListener('click', (ev) => {
@@ -90,11 +92,12 @@
     tsTok++;
     const tok = ++playToken;
     for (const it of items) {
-      if (tok !== playToken) return;
+      if (tok !== playToken) return false;
       await speak(it.text, it.g, it.seed || 0);
-      if (tok !== playToken) return;
+      if (tok !== playToken) return false;
       await pause(it.gap ?? 450);
     }
+    return true; // phát hết, không bị dừng giữa chừng
   }
   /* ---------- transcript tương tác: chạm câu để nghe lại, câu đang đọc được tô sáng ---------- */
   const TS = new Map(); let tsSeq = 0, tsTok = 0;
@@ -132,7 +135,7 @@
     else if (a === 'ts-all') tsPlay(el.dataset.id, 0, Infinity);
     else if (a === 'ts-stop') { tsTok++; stopSpeak(); document.querySelectorAll('.ts-line.is-playing').forEach((x) => x.classList.remove('is-playing')); }
   });
-  const speedSelect = () => `<label class="inline">Tốc độ đọc <select data-action="tts-rate">${[0.75, 0.85, 0.95, 1, 1.1, 1.25].map((r) => `<option value="${r}" ${r === rate ? 'selected' : ''}>${r}x</option>`).join('')}</select></label>`;
+  const speedSelect = () => `<label class="inline">Tốc độ đọc <select data-action="tts-rate">${[0.75, 0.85, 0.9, 0.95, 1, 1.1, 1.25].map((r) => `<option value="${r}" ${r === rate ? 'selected' : ''}>${r}x</option>`).join('')}</select></label>`;
 
   /* =================== Kiểm tra ngữ pháp (luật) =================== */
   const BASE_ED = new Set(['need', 'feed', 'speed', 'proceed', 'succeed', 'exceed', 'bleed', 'breed', 'seed', 'shed', 'wed', 'embed', 'heed', 'bed', 'shred', 'weed', 'red']);
@@ -953,7 +956,7 @@
     const el = ev.target, a = el.dataset.action;
     if (a === 'l-ans') ls.answers[el.dataset.k] = +el.dataset.v;
     else if (a === 'r-ans') rs.answers[el.dataset.k] = +el.dataset.v;
-    else if (a === 'tts-rate') rate = +el.value;
+    else if (a === 'tts-rate') { rate = +el.value; localStorage.setItem('toeic-rate', String(rate)); }
     else if (a === 'l-showtext') { showText = el.checked; localStorage.setItem('toeic-show-text', showText ? '1' : '0'); A.render(); }
     else if (a === 'r-topic') location.hash = `#/read?part=5${el.value ? '&topic=' + encodeURIComponent(el.value) : ''}`;
   });

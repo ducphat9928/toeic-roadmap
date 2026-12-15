@@ -16,7 +16,7 @@ Dữ liệu lưu trong localStorage của trình duyệt — vào mục **Sao l�
 
 ## Chức năng
 
-Thanh bên có 8 mục; các trang liên quan gộp thành tab bên trong:
+Menu có 8 mục (máy tính: bên trái; điện thoại: thanh dưới đáy, 4 mục chính + nút "Thêm"); các trang liên quan gộp thành tab bên trong:
 
 | Mục | Nội dung |
 |---|---|
@@ -33,7 +33,7 @@ Thanh bên có 8 mục; các trang liên quan gộp thành tab bên trong:
 
 Ngày bận không học được thì bù trong vòng **7 ngày**: thẻ "Học bù" ở trang Hôm nay liệt kê các ca còn thiếu (tối đa 3 ngày gần nhất, xem hết ở Lịch tuần). Tick ô hoặc bấm link bài học của ngày đó: kết quả được ghi vào đúng ngày bị lỡ, kèm dấu "học bù". Chuỗi ngày học tính theo **ngày có học** (làm bài, ôn từ, làm lại câu sai…), không bắt buộc tick đủ 2 ca; ngày nghỉ theo lịch không làm đứt chuỗi.
 
-App Android có nhắc học hằng ngày (không báo nếu hôm đó đã học).
+App Android có nhắc học hằng ngày (không báo nếu hôm đó đã học). Giọng đọc trên Android: có mạng thì dùng giọng chất lượng cao của Google, mất mạng tự chuyển sang giọng trong máy; tốc độ đọc được nhớ lại (mặc định 0.9x).
 
 ## AI miễn phí
 
@@ -42,6 +42,8 @@ App Android có nhắc học hằng ngày (không báo nếu hôm đó đã họ
 ## Lộ trình qua cửa (L&R)
 
 Mục Lộ trình qua cửa trên thanh bên. 25 bài chia 5 chương (mỗi chương 1–2 tuần). Cuối mỗi chương có bài thi chương tổng hợp: phải đạt mới sang chương mới. Mỗi bài có phần **Học** (công thức, bảng họ từ, collocation, paraphrase, bài chép chính tả hoặc shadowing) và phần **Kiểm tra** với số câu, % đạt và thời gian quy định. Đề kiểm tra lấy ngẫu nhiên từ ngân hàng câu hỏi. Phải đạt thì bài tiếp theo mới mở. Bài cuối đạt khi ghi điểm đề full ETS ≥ 650 vào "Điểm thi thử".
+
+Nút "Học xong" chỉ mở khi đã làm hết phần Học: nghe hết ví dụ của từng công thức, nghe hết từng chủ đề từ vựng, đọc các bảng, chép chính tả đủ 10 câu (bài nghe Part 1–2), shadowing nghe hết đoạn (Part 3–4). Cuối trang luôn hiện các mục còn thiếu.
 
 ## Ôn tập từ vựng
 

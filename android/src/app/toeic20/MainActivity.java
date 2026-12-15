@@ -6,6 +6,7 @@ import android.content.ContentValues;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.content.res.AssetManager;
+import android.media.AudioAttributes;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -52,6 +53,26 @@ public class MainActivity extends Activity {
 
     private WebView web;
     private TextToSpeech tts;
+    private final java.util.concurrent.ConcurrentHashMap<String, String[]> retry = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** Đọc 1 câu. fallback != null: nếu lỗi thì đọc lại bằng giọng fallback (giọng trong máy). */
+    private void say(int id, String text, String lang, String voiceName, float rate, float pitch, String fallback) {
+        Voice chosen = null;
+        if (voiceName != null && !voiceName.isEmpty() && tts.getVoices() != null)
+            for (Voice v : tts.getVoices()) if (v.getName().equals(voiceName)) { chosen = v; break; }
+        if (chosen != null) tts.setVoice(chosen);
+        else tts.setLanguage(Locale.forLanguageTag(lang == null || lang.isEmpty() ? "en-US" : lang));
+        tts.setSpeechRate(rate);
+        tts.setPitch(pitch);
+        Bundle p = new Bundle();
+        p.putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME, 1f);
+        if (chosen != null && chosen.isNetworkConnectionRequired()) {
+            p.putString(TextToSpeech.Engine.KEY_FEATURE_NETWORK_TIMEOUT_MS, "2500");
+            p.putString(TextToSpeech.Engine.KEY_FEATURE_NETWORK_RETRIES_COUNT, "1");
+            if (fallback != null) retry.put(String.valueOf(id), new String[] { text, lang, fallback, String.valueOf(rate), String.valueOf(pitch) });
+        }
+        tts.speak(text, TextToSpeech.QUEUE_ADD, p, String.valueOf(id));
+    }
     private boolean ttsReady = false;
     private SpeechRecognizer recognizer;
     private ValueCallback<Uri[]> fileCallback;
@@ -117,15 +138,23 @@ public class MainActivity extends Activity {
         tts = new TextToSpeech(this, status -> {
             if (status == TextToSpeech.SUCCESS) {
                 tts.setLanguage(Locale.US);
+                // phát như âm thanh media (to, rõ, theo nút âm lượng media)
+                tts.setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build());
                 ttsReady = true;
                 js("window.__ttsReady && window.__ttsReady()");
             }
         }, "com.google.android.tts");
         tts.setOnUtteranceProgressListener(new UtteranceProgressListener() {
             @Override public void onStart(String id) { }
-            @Override public void onDone(String id) { js("window.__ttsDone && window.__ttsDone(" + id + ", true)"); }
-            @Override public void onError(String id) { js("window.__ttsDone && window.__ttsDone(" + id + ", false)"); }
-            @Override public void onStop(String id, boolean interrupted) { js("window.__ttsDone && window.__ttsDone(" + id + ", false)"); }
+            @Override public void onDone(String id) { retry.remove(id); js("window.__ttsDone && window.__ttsDone(" + id + ", true)"); }
+            @Override public void onError(String id) {
+                // giọng mạng lỗi (mất mạng / chậm) → đọc lại câu đó bằng giọng trong máy
+                String[] r = retry.remove(id);
+                if (r != null) { try { say(Integer.parseInt(id), r[0], r[1], r[2], Float.parseFloat(r[3]), Float.parseFloat(r[4]), null); return; } catch (Exception ignored) { } }
+                js("window.__ttsDone && window.__ttsDone(" + id + ", false)");
+            }
+            @Override public void onError(String id, int code) { onError(id); }
+            @Override public void onStop(String id, boolean interrupted) { retry.remove(id); js("window.__ttsDone && window.__ttsDone(" + id + ", false)"); }
         });
 
         if (savedInstanceState != null) web.restoreState(savedInstanceState);
@@ -227,10 +256,12 @@ public class MainActivity extends Activity {
                     boolean first = true;
                     for (Voice v : tts.getVoices()) {
                         Locale l = v.getLocale();
-                        if (l == null || !"en".equals(l.getLanguage()) || v.isNetworkConnectionRequired()) continue;
+                        if (l == null || !"en".equals(l.getLanguage())) continue;
+                        if (v.getFeatures() != null && v.getFeatures().contains(TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED)) continue;
                         if (!first) b.append(',');
                         first = false;
-                        b.append("{\"name\":").append(q(v.getName())).append(",\"lang\":").append(q(l.toLanguageTag())).append('}');
+                        b.append("{\"name\":").append(q(v.getName())).append(",\"lang\":").append(q(l.toLanguageTag()))
+                         .append(",\"net\":").append(v.isNetworkConnectionRequired()).append(",\"q\":").append(v.getQuality()).append('}');
                     }
                 }
             } catch (Exception ignored) { }
@@ -239,17 +270,15 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public void speak(int id, String text, String lang, String voiceName, double rate, double pitch) {
+            speak2(id, text, lang, voiceName, "", rate, pitch);
+        }
+
+        /** fallbackName: giọng trong máy dùng khi giọng mạng (voiceName) không đọc được */
+        @JavascriptInterface
+        public void speak2(int id, String text, String lang, String voiceName, String fallbackName, double rate, double pitch) {
             if (!ttsReady) { js("window.__ttsDone && window.__ttsDone(" + id + ", false)"); return; }
             try {
-                Voice chosen = null;
-                if (voiceName != null && !voiceName.isEmpty() && tts.getVoices() != null)
-                    for (Voice v : tts.getVoices()) if (v.getName().equals(voiceName)) { chosen = v; break; }
-                if (chosen != null) tts.setVoice(chosen);
-                else tts.setLanguage(Locale.forLanguageTag(lang == null || lang.isEmpty() ? "en-US" : lang));
-                tts.setSpeechRate((float) rate);
-                tts.setPitch((float) pitch);
-                Bundle p = new Bundle();
-                tts.speak(text, TextToSpeech.QUEUE_ADD, p, String.valueOf(id));
+                say(id, text, lang, voiceName, (float) rate, (float) pitch, fallbackName == null || fallbackName.isEmpty() ? null : fallbackName);
             } catch (Exception e) {
                 js("window.__ttsDone && window.__ttsDone(" + id + ", false)");
             }
@@ -284,7 +313,7 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
-        public void stopSpeaking() { if (tts != null) tts.stop(); }
+        public void stopSpeaking() { retry.clear(); if (tts != null) tts.stop(); }
 
         @JavascriptInterface
         public void startListening(final String lang) { runOnUiThread(() -> startRecognizer(lang)); }

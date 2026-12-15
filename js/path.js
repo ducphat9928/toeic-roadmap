@@ -113,6 +113,14 @@
     A.render(); window.scrollTo(0, 0);
   }
 
+  function doneBox(u) {
+    const all = steps(u), rest = left(u);
+    if (!rest.length) return '<button class="btn" data-action="pu-learned">✓ Học xong, vào kiểm tra</button>';
+    return `<div class="learn-left"><p><b>Hoàn thành ${all.length - rest.length}/${all.length} mục.</b> Nghe và làm hết các mục dưới đây thì mới bấm "Học xong" được:</p>
+      <ul>${rest.map((x) => `<li>${esc(x.label)}</li>`).join('')}</ul>
+      <button class="btn" disabled>✓ Học xong, vào kiểm tra</button></div>`;
+  }
+
   /* ---------- luyện chép chính tả (Part 1–2) ---------- */
   let ds = null;
   function buildDict(kind) {
@@ -170,7 +178,7 @@
   }
 
   /* ---------- hiển thị khối học ---------- */
-  function vocabBlock(part) {
+  function vocabBlock(part, u) {
     const topics = (window.VOCAB600 || []).filter((t) => t.part === part);
     if (!topics.length) return '<section class="card"><p class="muted">Chưa tải được danh sách từ.</p></section>';
     const have = new Set((A.state.vocab || []).map((v) => v.term.toLowerCase()));
@@ -179,16 +187,44 @@
     return `<section class="card"><div class="card-head"><h2>${total} từ · ${topics.length} chủ đề</h2>
         <button class="btn btn-sm" data-action="pv-add" data-p="${part}" ${added === total ? 'disabled' : ''}>${added === total ? '✓ Đã có trong bộ thẻ ôn' : `＋ Thêm vào bộ thẻ ôn (${total - added} từ mới)`}</button></div>
       <div class="toolbar">${topics.map((t, i) => `<a class="chip" href="javascript:void(0)" data-action="pv-jump" data-i="${i}">${esc(t.topic)}</a>`).join('')}</div></section>
-      ${topics.map((t, i) => `<section class="card" id="vt-${i}"><h3>${i + 1}. ${esc(t.topic)}</h3><div class="table-wrap"><table class="list vocab-table">
+      ${topics.map((t, i) => `<section class="card" id="vt-${i}"><div class="card-head"><h3>${i + 1}. ${esc(t.topic)}</h3>${u ? stepBar(u, `v${i}`, `<button class="btn btn-sm" data-action="pv-topic" data-p="${part}" data-i="${i}">▶ Nghe cả chủ đề</button>`) : ''}</div><div class="table-wrap"><table class="list vocab-table">
         <thead><tr><th></th><th>Từ</th><th>Loại</th><th>Nghĩa</th><th>Cụm đi kèm</th></tr></thead><tbody>
         ${t.words.map((w) => `<tr><td><button class="btn btn-sm btn-ghost" data-action="pv-say" data-t="${esc(w[0])}" title="Nghe phát âm">Nghe</button></td><td><b>${esc(w[0])}</b></td><td class="muted small">${esc(w[1])}</td><td>${esc(w[2])}</td><td class="small"><i>${esc(w[3])}</i></td></tr>`).join('')}
         </tbody></table></div></section>`).join('')}`;
   }
-  const block = (b) => b.vocab ? vocabBlock(b.vocab) : b.table
-    ? `<section class="card rule"><div class="rule-tag">Bảng</div><h3>${esc(b.table)}</h3><div class="table-wrap"><table class="list learn-table"><thead><tr>${b.head.map((h) => `<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${b.rows.map((r) => `<tr>${r.map((c) => `<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div></section>`
+  /* ---------- tiến độ phần Học: phải nghe / làm hết mới được bấm "học xong" ---------- */
+  const prog = (id) => { const s = ensure(id); if (!s.prog) s.prog = {}; return s.prog; };
+  const topicsOf = (part) => (window.VOCAB600 || []).filter((t) => t.part === part);
+  function steps(u) {
+    const list = [];
+    u.learn.forEach((b, i) => {
+      if (b.vocab) topicsOf(b.vocab).forEach((t, k) => list.push({ key: `v${k}`, label: `Nghe hết chủ đề "${t.topic}"` }));
+      else if (b.table) list.push({ key: `b${i}`, label: `Đọc bảng "${b.table}"` });
+      else list.push({ key: `b${i}`, label: b.examples && b.examples.length ? `Nghe ví dụ "${b.rule}"` : `Đọc "${b.rule}"` });
+    });
+    if (u.dictation) list.push({ key: 'dict', label: 'Chép chính tả đủ 10 câu' });
+    if (u.shadow) list.push({ key: 'sh', label: 'Shadowing: nghe hết các câu của đoạn' });
+    return list;
+  }
+  const left = (u) => { const p = get(u.id).prog || {}; return steps(u).filter((x) => !p[x.key]); };
+  const doneTag = '<span class="badge badge-done">✓ Xong</span>';
+  function markStep(id, key, msg) {
+    const p = prog(id);
+    if (p[key]) return;
+    p[key] = 1; A.save();
+    const u = U.find((x) => x.id === id);
+    const n = u ? left(u).length : 0;
+    A.toast(n ? `${msg || 'Xong mục này'} · còn ${n} mục` : 'Đã hoàn thành phần Học. Bấm "Học xong" để vào kiểm tra!');
+    if (A.route() === 'unit') A.render();
+  }
+  const stepBar = (u, key, btn) => { const p = get(u.id).prog || {}; return `<div class="step-bar">${p[key] ? doneTag : ''}${btn}</div>`; };
+  const blockAt = (u) => (b, i) => b.vocab ? vocabBlock(b.vocab, u) : b.table
+    ? `<section class="card rule"><div class="rule-tag">Bảng</div><h3>${esc(b.table)}</h3><div class="table-wrap"><table class="list learn-table"><thead><tr>${b.head.map((h) => `<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${b.rows.map((r) => `<tr>${r.map((c) => `<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
+      ${stepBar(u, `b${i}`, (get(u.id).prog || {})[`b${i}`] ? '' : `<button class="btn btn-sm btn-ghost" data-action="pl-read" data-k="b${i}">✓ Tôi đã đọc hiểu bảng này</button>`)}</section>`
     : `<section class="card rule"><div class="rule-tag">Công thức</div><h3>${esc(b.rule)}</h3><pre class="formula">${esc(b.formula)}</pre>
-      ${b.examples ? `<ul class="ex">${b.examples.map((e) => `<li>${esc(e)}</li>`).join('')}</ul>` : ''}${b.tip ? `<div class="tip">${esc(b.tip)}</div>` : ''}</section>`;
-
+      ${b.examples ? `<ul class="ex">${b.examples.map((e) => `<li>${esc(e)}</li>`).join('')}</ul>` : ''}${b.tip ? `<div class="tip">${esc(b.tip)}</div>` : ''}
+      ${stepBar(u, `b${i}`, b.examples && b.examples.length ? `<button class="btn btn-sm" data-action="pl-ex" data-i="${i}">▶ Nghe ví dụ</button>`
+        : (get(u.id).prog || {})[`b${i}`] ? '' : `<button class="btn btn-sm btn-ghost" data-action="pl-read" data-k="b${i}">✓ Tôi đã đọc hiểu</button>`)}</section>`;
   /* ---------- trang quản lý lộ trình ---------- */
   A.views.path = function () {
     const f = A.query().get('f') || 'all';
@@ -257,11 +293,11 @@
 
     if (tab !== 'test') {
       return `${head}${tabs}<p class="lead">${esc(u.why)}</p>
-        ${u.learn.map(block).join('')}
+        ${u.learn.map(blockAt(u)).join('')}
         ${u.dictation ? dictBlock(u) : ''}${u.shadow ? shadowBlock(u) : ''}${u.notebook ? notebookBlock() : ''}
         ${u.links ? `<section class="card"><h3>Luyện thêm (không bắt buộc)</h3><div class="toolbar">${u.links.map(([t, h]) => `<a class="btn btn-ghost btn-sm" href="${h}">${esc(t)}</a>`).join('')}</div></section>` : ''}
         <section class="card done-card"><div class="toolbar">${s.learned ? `<a class="btn" href="#/unit?id=${u.id}&tab=test">Vào kiểm tra →</a><span class="muted small">Đã học xong ngày ${A.fmtShort(s.learned)}</span>`
-          : '<button class="btn" data-action="pu-learned">✓ Tôi đã học xong, vào kiểm tra</button>'}</div></section>`;
+          : doneBox(u)}</div></section>`;
     }
 
     if (u.external) {
@@ -329,7 +365,7 @@
     if (!el) return;
     const u = () => U.find((x) => x.id === A.query().get('id')) || U[0];
     switch (el.dataset.action) {
-      case 'pu-learned': { const s = ensure(u().id); s.learned = s.learned || A.today(); A.save(); location.hash = `#/unit?id=${u().id}&tab=test`; break; }
+      case 'pu-learned': { if (left(u()).length) { A.toast('Còn mục chưa xong — xem danh sách cuối trang'); return; } const s = ensure(u().id); s.learned = s.learned || A.today(); A.save(); location.hash = `#/unit?id=${u().id}&tab=test`; break; }
       case 'pt-play': K.playSeq(ts.groups[+el.dataset.g].audio); break;
       case 'pt-submit': {
         const blank = ts.total - Object.keys(ts.answers).length;
@@ -354,11 +390,20 @@
         ds.res = K.readAccuracy(ds.list[ds.idx], ds.text); ds.sum += ds.res.acc;
         const s = ensure(u().id); s.dictation = (s.dictation || 0) + 1; A.save(); A.render(); break;
       }
-      case 'dc-next': ds.idx++; ds.text = ''; ds.res = null; A.render(); break;
+      case 'dc-next': ds.idx++; ds.text = ''; ds.res = null; if (ds.idx >= ds.list.length) markStep(u().id, 'dict', 'Xong chép chính tả'); A.render(); break;
       case 'dc-new': buildDict(u().dictation); A.render(); break;
-      case 'sh-play': K.playSeq([{ text: sh.lines[+el.dataset.i].text, g: sh.lines[+el.dataset.i].who, seed: 1 }]); break;
-      case 'sh-all': K.playSeq(sh.lines.map((l) => ({ text: l.text, g: l.who, seed: 1, gap: 400 }))); break;
+      case 'sh-play': { const i = +el.dataset.i, id = u().id, cur = sh; K.playSeq([{ text: sh.lines[i].text, g: sh.lines[i].who, seed: 1 }]).then((ok) => { if (!ok || cur !== sh) return; sh.heard = sh.heard || new Set(); sh.heard.add(i); if (sh.heard.size >= sh.lines.length) markStep(id, 'sh', 'Xong shadowing'); }); break; }
+      case 'sh-all': { const id = u().id, cur = sh; K.playSeq(sh.lines.map((l) => ({ text: l.text, g: l.who, seed: 1, gap: 400 }))).then((ok) => { if (ok && cur === sh) markStep(id, 'sh', 'Xong shadowing'); }); break; }
       case 'sh-new': K.stopSpeak(); buildShadow(u().shadow); A.render(); break;
+      case 'pl-read': markStep(u().id, el.dataset.k); break;
+      case 'pl-ex': { const id = u().id, i = +el.dataset.i, b = u().learn[i];
+        el.disabled = true; el.textContent = 'Đang đọc…';
+        K.playSeq(b.examples.map((e, k) => ({ text: e.replace(/\([^)]*\)/g, '').replace(/[[\]…]/g, '').replace(/\b[A-Z]{2,}\b/g, (w) => w.toLowerCase()).trim(), g: k % 2 ? 'M' : 'W', seed: k, gap: 600 }))).then((ok) => { if (ok) markStep(id, `b${i}`, 'Đã nghe ví dụ'); else if (el.isConnected) { el.disabled = false; el.textContent = '▶ Nghe ví dụ'; } });
+        break; }
+      case 'pv-topic': { const id = u().id, i = +el.dataset.i, t = topicsOf(+el.dataset.p)[i];
+        el.disabled = true; el.textContent = 'Đang đọc…';
+        K.playSeq(t.words.flatMap((w) => [{ text: w[0], g: 'W', seed: 0, gap: 300 }].concat(w[3] ? [{ text: w[3], g: 'M', seed: 0, gap: 700 }] : []))).then((ok) => { if (ok) markStep(id, `v${i}`, 'Đã nghe hết chủ đề'); else if (el.isConnected) { el.disabled = false; el.textContent = '▶ Nghe cả chủ đề'; } });
+        break; }
       case 'pv-say': K.playSeq([{ text: el.dataset.t, g: 'W', seed: 0 }]); break;
       case 'pv-jump': document.getElementById('vt-' + el.dataset.i)?.scrollIntoView({ behavior: 'smooth' }); break;
       case 'pv-add': {

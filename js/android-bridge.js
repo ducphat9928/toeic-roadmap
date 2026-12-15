@@ -11,8 +11,24 @@
   const pending = new Map();
   let seq = 0;
   let voiceList = [];
+  /* Gộp giọng theo người đọc: "en-us-x-sfg-local" + "en-us-x-sfg-network" = 1 giọng.
+     Bỏ giọng biến thể "#male_1"… (giọng nữ bị hạ cao độ, nghe méo) và giọng chất lượng thấp. */
+  const hq = () => localStorage.getItem('toeic-tts-hq') !== '0';
   const loadVoices = () => {
-    try { voiceList = JSON.parse(B.voices() || '[]').map((v) => ({ name: v.name, lang: v.lang, voiceURI: v.name, localService: true, default: false })); } catch (e) { voiceList = []; }
+    let raw = [];
+    try { raw = JSON.parse(B.voices() || '[]'); } catch (e) { raw = []; }
+    let good = raw.filter((v) => !v.name.includes('#'));
+    if (good.some((v) => /-x-/.test(v.name))) good = good.filter((v) => /-x-/.test(v.name));
+    const best = Math.max(0, ...good.map((v) => v.q || 0));
+    if (best >= 300) good = good.filter((v) => (v.q || 0) >= 300);
+    const by = new Map();
+    good.forEach((v) => {
+      const id = v.name.replace(/-(local|network)$/, '');
+      const g = by.get(id) || { id, lang: v.lang };
+      if (v.net) g.net = v.name; else g.local = v.name;
+      by.set(id, g);
+    });
+    voiceList = [...by.values()].filter((g) => g.local).map((g) => ({ name: g.local || g.net, net: g.net, local: g.local, lang: g.lang, voiceURI: g.id, localService: !!g.local, default: false }));
   };
   function Utterance(text) { this.text = text; this.lang = 'en-US'; this.voice = null; this.rate = 1; this.pitch = 1; this.volume = 1; this.onend = null; this.onerror = null; this.onstart = null; }
   const synth = {
@@ -23,7 +39,13 @@
       const id = ++seq;
       pending.set(id, u);
       synth.speaking = true;
-      B.speak(id, String(u.text || ''), u.voice ? u.voice.lang : (u.lang || 'en-US'), u.voice ? u.voice.name : '', Number(u.rate) || 1, Number(u.pitch) || 1);
+      const v = u.voice, lang = v ? v.lang : (u.lang || 'en-US');
+      // có mạng → giọng mạng (tự nhiên hơn), lỗi thì Android tự đọc lại bằng giọng trong máy
+      const useNet = v && v.net && hq() && navigator.onLine !== false;
+      const name = v ? (useNet ? v.net : v.local || v.net) : '';
+      const fb = useNet && v.local ? v.local : '';
+      if (B.speak2) B.speak2(id, String(u.text || ''), lang, name, fb, Number(u.rate) || 1, Number(u.pitch) || 1);
+      else B.speak(id, String(u.text || ''), lang, name, Number(u.rate) || 1, Number(u.pitch) || 1);
     },
     cancel() {
       B.stopSpeaking();
