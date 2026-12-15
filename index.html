@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="theme-color" content="#1e3a5f">
+  <link rel="icon" href="icons/icon-192.png">
+  <title>TOEIC 20 tuần — Lộ trình ôn luyện</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="#/">
+      <span class="logo">T</span>
+      <span><strong>TOEIC 20 tuần</strong><small id="topbar-sub"></small></span>
+    </a>
+    <a id="timer-chip" class="timer-chip" href="#/timer" hidden></a>
+  </header>
+
+  <div class="layout">
+    <nav class="sidebar" id="nav">
+      <a href="#/" data-route="">Hôm nay</a>
+      <a href="#/path" data-route="path">🎯 Lộ trình qua cửa (L&amp;R)</a>
+      <a href="#/roadmap" data-route="roadmap">Lộ trình 5 tháng</a>
+      <a href="#/week" data-route="week">Lịch tuần</a>
+      <a href="#/lessons" data-route="lessons">📘 Bài học</a>
+      <a href="#/practice" data-route="practice">✏️ Luyện tập</a>
+      <a href="#/timer" data-route="timer">Hẹn giờ ca học</a>
+      <a href="#/review" data-route="review">🧠 Ôn tập từ vựng</a>
+      <a href="#/vocab" data-route="vocab">Từ vựng</a>
+      <a href="#/errors" data-route="errors">Sổ tay lỗi</a>
+      <a href="#/scores" data-route="scores">Điểm thi thử</a>
+      <a href="#/resources" data-route="resources">Khung mẫu S&amp;W</a>
+      <a href="#/settings" data-route="settings">Sao lưu &amp; cài đặt</a>
+    </nav>
+    <main id="view"></main>
+  </div>
+
+  <div id="toast" role="status"></div>
+
+  <script src="js/android-bridge.js"></script>
+  <script src="js/data.js"></script>
+  <script src="js/content.js"></script>
+  <script src="js/content-listening-more.js"></script>
+  <script src="js/content-reading-more.js"></script>
+  <script src="js/vocab600.js"></script>
+  <script src="js/lessons.js"></script>
+  <script src="js/path-data.js"></script>
+  <script src="js/app.js"></script>
+  <script src="js/practice.js"></script>
+  <script src="js/path.js"></script>
+  <script src="js/review.js"></script>
+  <script>if ('serviceWorker' in navigator && !window.AndroidBridge) window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));</script>
+</body>
+</html>

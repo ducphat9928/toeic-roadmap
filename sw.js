@@ -1,0 +1,64 @@
+'use strict';
+/* Service worker: lưu toàn bộ app vào máy để mở được cả khi không có server/mạng.
+   Có mạng (server đang chạy) → luôn lấy bản mới nhất rồi cập nhật bộ nhớ đệm. */
+const CACHE = 'toeic-app-v1';
+const FILES = [
+  './',
+  'index.html',
+  'manifest.webmanifest',
+  'css/style.css',
+  'js/app.js',
+  'js/content-listening-more.js',
+  'js/content-reading-more.js',
+  'js/content.js',
+  'js/data.js',
+  'js/lessons.js',
+  'js/path-data.js',
+  'js/path.js',
+  'js/practice.js',
+  'js/review.js',
+  'js/vocab600.js',
+  'img/photos/apron-smile.jpg',
+  'img/photos/bench-newspaper.jpg',
+  'img/photos/bike-repair.jpg',
+  'img/photos/bikes-wall.jpg',
+  'img/photos/bookshelf-reach.jpg',
+  'img/photos/carry-board.jpg',
+  'img/photos/chefs-stove.jpg',
+  'img/photos/conference-table.jpg',
+  'img/photos/cooking-demo.jpg',
+  'img/photos/hammer-worker.jpg',
+  'img/photos/handshake.jpg',
+  'img/photos/harbor.jpg',
+  'img/photos/library-book.jpg',
+  'img/photos/mountain-photo.jpg',
+  'img/photos/office-typing.jpg',
+  'img/photos/painting-wall.jpg',
+  'img/photos/park-bench.jpg',
+  'img/photos/patio.jpg',
+  'img/photos/presentation.jpg',
+  'img/photos/rain-run.jpg',
+  'img/photos/roof-workers.jpg',
+  'img/photos/subway-platform.jpg',
+  'img/photos/subway-station.jpg',
+  'img/photos/train-arriving.jpg',
+  'img/photos/two-laptops.jpg',
+  'img/photos/workshop.jpg',
+  'icons/app.ico',
+  'icons/icon-192.png',
+  'icons/icon-512.png'
+];
+self.addEventListener('install', (e) => {
+  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES)).then(() => self.skipWaiting()));
+});
+self.addEventListener('activate', (e) => {
+  e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
+});
+self.addEventListener('fetch', (e) => {
+  const req = e.request;
+  if (req.method !== 'GET' || new URL(req.url).origin !== location.origin) return;
+  e.respondWith(fetch(req).then((res) => {
+    if (res.ok) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(req, copy)); }
+    return res;
+  }).catch(() => caches.match(req, { ignoreSearch: true }).then((r) => r || caches.match('index.html'))));
+});
