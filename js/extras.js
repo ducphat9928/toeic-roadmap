@@ -162,6 +162,8 @@
   const oHome = A.views[''];
   A.views[''] = function () {
     const html = oHome();
+    const M = '<!--home-extra-->'; // sau thẻ đầu trang + thẻ học bù
+    if (html.includes(M)) return html.replace(M, M + weekCard());
     const i = html.indexOf('</section>');
     return i < 0 ? html + weekCard() : html.slice(0, i + 10) + weekCard() + html.slice(i + 10);
   };

@@ -16,9 +16,11 @@
     const s = st();
     s.practice = s.practice || [];
     s.practice.push(Object.assign({ id: A.uid(), date: A.today() }, r));
-    const ses = A.query().get('s');
-    if (ses === 'ca1' || ses === 'ca2') A.markSession(ses);
     A.save();
+    // tính cho ca học đang tới lượt (nếu ca đó có bài này) — chỉ khi đã nghe/làm hết
+    const q = A.query(), key = A.route() + (q.get('part') ? `?part=${q.get('part')}` : q.get('q') ? `?q=${q.get('q')}` : '');
+    if (r.complete !== false && A.creditTask) A.creditTask(key);
+    else if (r.complete === false && A.queue && A.queue(1)[0] && A.tasksOf(A.queue(1)[0].s).some((x) => x.key === key)) A.toast(r.why || 'Chưa làm hết nên chưa tính cho ca học');
   }
   const lessonLink = (href) => {
     const ls_ = LS.filter((x) => x.practice.some((p) => p[1] === href));
@@ -412,7 +414,7 @@
         return `<div class="q"><div class="q-text"><b>${n}.</b> ${qText}</div><div class="opts ${visible ? 'col' : 'row'}">${opts}</div>${expl}</div>`;
       }).join('');
       return `<section class="card">
-        <div class="card-head"><h3>${g.label ? esc(g.label) : ls.part <= 2 ? `Câu ${gi + 1}` : `Đoạn ${gi + 1}`}</h3><button class="btn btn-sm" data-action="l-play" data-g="${gi}">▶ Nghe</button></div>
+        <div class="card-head"><h3>${g.label ? esc(g.label) : ls.part <= 2 ? `Câu ${gi + 1}` : `Đoạn ${gi + 1}`}</h3><button class="btn btn-sm" data-action="l-play" data-g="${gi}">${ls.heard && ls.heard.has(gi) ? '✓ Đã nghe · nghe lại' : '▶ Nghe'}</button></div>
         ${g.photo ? photoFig(g.photo) : ''}
         ${g.scene && ls.submitted ? `<div class="scene small">Mô tả ảnh: ${esc(g.scene)}</div>` : ''}
         ${qs}
@@ -821,13 +823,13 @@
       const last = h[h.length - 1], best = Math.max(...h.map((x) => pctOf(x.score, x.max)));
       return `<small>${h.length} lần · gần nhất ${pctOf(last.score, last.max)}% · tốt nhất ${best}%</small>`;
     };
-    const plan = A.dayPlan(A.today());
-    const todayLinks = plan.rest ? [] : plan.sessions.flatMap((s) => A.linksFor(s.text, s.key));
+    const head = A.queue ? A.queue(1)[0] : null;
+    const todayLinks = head ? A.tasksOf(head.s).filter((x) => !(A.state.log[head.date] || {})[`${head.s.key}:${x.key}`]).map((x) => [x.label, x.href]) : [];
     const nx = nextLesson();
     return `<h1 class="page-title">Luyện tập 4 kỹ năng</h1>
       <div class="grid-2">
-        <section class="card"><h2>Hôm nay theo lịch</h2>
-          ${todayLinks.length ? `<div class="toolbar">${todayLinks.map(([t, h]) => `<a class="btn" href="${h}">${esc(t)} →</a>`).join('')}</div>` : '<p class="muted">Hôm nay là ngày nghỉ theo lịch.</p>'}
+        <section class="card"><h2>${head ? `${head.date < A.today() ? 'Học bù ' + A.fmt(head.date) : 'Hôm nay'} · ${esc(head.s.label)}` : 'Theo lịch'}</h2>
+          ${todayLinks.length ? `<div class="toolbar">${todayLinks.map(([t, h]) => `<a class="btn" href="${h}">${esc(t)} →</a>`).join('')}</div>` : `<p class="muted">${head ? 'Ca này không có bài trong app — đánh dấu xong ở trang Hôm nay.' : 'Đã xong hết các ca đến hôm nay.'}</p>`}
         </section>
         <section class="card"><h2>Bài học nên học tiếp</h2>
           ${nx ? `<a class="lesson-item is-next" href="#/lesson?id=${nx.id}"><span class="badge badge-todo">Tháng ${nx.month} · ${esc(nx.skill)}</span><b>${esc(nx.title)}</b></a>` : '<p>Đã học hết các bài</p>'}
@@ -851,8 +853,8 @@
     [/Speaking Q1–4/i, [['Nói Q1–2', '#/speak?q=1'], ['Nói Q3–4', '#/speak?q=3']]], [/Speaking Q5–7/i, [['Nói Q5–7', '#/speak?q=5']]],
     [/Speaking Q8–10/i, [['Nói Q8–10', '#/speak?q=8']]], [/Speaking Q11/i, [['Nói Q11', '#/speak?q=11']]],
     [/Writing Q1–5/i, [['Viết Q1–5', '#/write?q=1']]], [/Writing Q6–7/i, [['Viết Q6–7', '#/write?q=6']]], [/Writing Q8/i, [['Viết Q8', '#/write?q=8']]],
-    [/từ vựng/i, [['Ôn từ vựng', '#/vocab']]], [/Full test Listening/i, [['Nghe Part 3', '#/listen?part=3'], ['Đọc Part 7', '#/read?part=7']]],
-    [/Full test Speaking/i, [['Nói Q11', '#/speak?q=11'], ['Viết Q8', '#/write?q=8']]], [/sổ tay lỗi|Chữa/i, [['Sổ tay lỗi', '#/errors']]]
+    [/từ vựng/i, [['Ôn từ vựng', '#/review']]], [/Full test Listening/i, [['Nghe Part 3', '#/listen?part=3'], ['Đọc Part 7', '#/read?part=7']]],
+    [/Full test Speaking/i, [['Nói Q11', '#/speak?q=11'], ['Viết Q8', '#/write?q=8']]], [/sổ tay lỗi|sổ lỗi|Chữa/i, [['Làm lại câu sai', '#/redo']]]
   ];
   A.linksFor = function (text, key) {
     const out = [], seen = new Set();
@@ -861,7 +863,7 @@
       links.forEach(([t, h]) => {
         if (seen.has(h)) return;
         seen.add(h);
-        out.push([t, h.startsWith('#/vocab') || h.startsWith('#/errors') ? h : `${h}&s=${key}`]);
+        out.push([t, h]);
       });
     });
     return out;
@@ -902,21 +904,24 @@
     if (!el) return;
     switch (el.dataset.action) {
       case 'l-play': {
-        const g = ls.groups[+el.dataset.g];
-        playSeq(g.audio);
+        const gi = +el.dataset.g, g = ls.groups[gi], cur = ls;
+        playSeq(g.audio).then((ok) => { if (ok) { (cur.heard = cur.heard || new Set()).add(gi); const b = document.querySelector(`[data-action="l-play"][data-g="${gi}"]`); if (b && cur === ls) b.textContent = '✓ Đã nghe · nghe lại'; } });
         break;
       }
       case 'l-submit': stopSpeak(); ls.submitted = true; {
         let c = 0, t = 0; ls.groups.forEach((g, gi) => g.items.forEach((it, qi) => { t++; if (ls.answers[`${gi}-${qi}`] === it.answer) c++; }));
         const x = A.logTest ? A.logTest(ls.groups, ls.answers, { label: `Listening Part ${ls.part}` }) : {};
-        record({ skill: 'Listening', part: `Part ${ls.part}`, score: c, max: t, parts: x.parts });
+        const notHeard = ls.groups.length - (ls.heard ? ls.heard.size : 0), blank = t - Object.keys(ls.answers).length;
+        record({ skill: 'Listening', part: `Part ${ls.part}`, score: c, max: t, parts: x.parts, complete: !notHeard && !blank,
+          why: `Chưa tính cho ca học: ${notHeard ? `còn ${notHeard} câu/đoạn chưa nghe hết` : ''}${notHeard && blank ? ', ' : ''}${blank ? `còn ${blank} câu chưa chọn` : ''}. Làm bộ khác và nghe/làm hết nhé.` });
       } A.render(); window.scrollTo(0, 0); break;
       case 'l-new': stopSpeak(); buildListening(ls.part); A.render(); break;
       case 'l-errors': wrongToErrors(ls, ls.groups, 'Listening', `Part ${ls.part}`); break;
       case 'r-submit': rs.submitted = true; rs.used = Math.round((Date.now() - rs.start) / 1000); {
         let c = 0, t = 0; rs.groups.forEach((g, gi) => g.items.forEach((it, qi) => { t++; if (rs.answers[`${gi}-${qi}`] === it.answer) c++; }));
         const x = A.logTest ? A.logTest(rs.groups, rs.answers, { label: `Reading Part ${rs.part}` }) : {};
-        record({ skill: 'Reading', part: `Part ${rs.part}`, score: c, max: t, parts: x.parts, topics: x.topics, sec: rs.used });
+        const blank = t - Object.keys(rs.answers).length;
+        record({ skill: 'Reading', part: `Part ${rs.part}`, score: c, max: t, parts: x.parts, topics: x.topics, sec: rs.used, complete: !blank, why: `Chưa tính cho ca học: còn ${blank} câu chưa chọn.` });
       } A.render(); window.scrollTo(0, 0); break;
       case 'r-new': buildReading(rs.part, rs.topic); A.render(); break;
       case 'r-errors': wrongToErrors(rs, rs.groups, rs.part === 5 ? 'Ngữ pháp' : 'Reading', `Part ${rs.part}`); break;

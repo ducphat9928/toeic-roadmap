@@ -556,3 +556,16 @@ ol.shadow { padding-left: 20px; line-height: 1.9; }
   .test-bar { top: 52px; }
 }
 .nav-more .ic { stroke-width: 3.2; }
+
+/* ---------- ca học: trạng thái + danh sách bài (không tick tay) ---------- */
+.sbox { flex: none; width: 20px; height: 20px; margin-top: 2px; border: 1.5px solid var(--line-2); border-radius: 5px; display: grid; place-items: center; font-size: .75rem; font-weight: 700; color: var(--muted); }
+.st-done .sbox { background: var(--ok); border-color: var(--ok); color: #fff; }
+.st-current .sbox { border-color: var(--navy); color: var(--navy); }
+.session.st-locked, .session.st-future, td.st-locked, td.st-future { opacity: .55; }
+.session.st-current { border-color: var(--navy); box-shadow: inset 3px 0 0 var(--navy); }
+.tasks { list-style: none; margin: 8px 0 0 30px; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.tasks li { display: flex; align-items: center; gap: 8px; font-size: .9rem; }
+.tasks .tk { width: 16px; color: var(--muted); }
+.tasks li.ok { color: var(--muted); }
+.tasks li.ok .tk { color: var(--ok); font-weight: 700; }
+.session.is-done .sbox, td.st-done .sbox { color: #fff; }

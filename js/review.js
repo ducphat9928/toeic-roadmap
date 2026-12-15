@@ -97,7 +97,7 @@
       list = due.concat(newList(f).slice(0, left));
     }
     if (!list.length) { A.toast(kind === 'hard' ? 'Chưa có từ khó nào' : 'Không có thẻ nào cần ôn lúc này'); return; }
-    ss = { kind, queue: list.map((w) => makeCard(w, kind === 'hard' ? 'mc-en' : modeFor(w))), idx: 0, first: {}, right: 0, wrong: [], state: 'ask', mine: null, typed: '' };
+    ss = { kind, all: kind === 'due' && !opt.part && !opt.topic, queue: list.map((w) => makeCard(w, kind === 'hard' ? 'mc-en' : modeFor(w))), idx: 0, first: {}, right: 0, wrong: [], state: 'ask', mine: null, typed: '' };
     if (ss.queue[0].mode === 'listen') setTimeout(() => say(ss.queue[0].w.term), 300);
     A.render();
   }
@@ -173,6 +173,7 @@
     const R = rv(), t = A.today(), q = A.query();
     if (ss) {
       if (ss.idx >= ss.queue.length) {
+        if (ss.all && !ss.credited) { ss.credited = true; A.creditTask && A.creditTask('review'); } // ôn hết thẻ hôm nay → tính cho ca học
         const total = Object.keys(ss.first).filter((k) => ss.first[k] != null).length;
         const wrongU = ss.wrong.filter((w, i, a) => a.indexOf(w) === i);
         const html = `<h1 class="page-title">Xong buổi ôn</h1>
@@ -196,6 +197,7 @@
     const tier = [3, 2, 1].map((fq) => { const all = W.filter((w) => w.freq === fq), l = all.filter((w) => R[w.key] && R[w.key].b >= 1).length; return [fq, l, all.length]; });
     const upcoming = [1, 2, 3, 4, 5, 6, 7].map((d) => { const day = A.addDays(t, d); return [day, W.filter((w) => R[w.key] && R[w.key].due === day).length]; });
     const mineN = W.filter((w) => w.mine).length;
+    if (!part && !due && !newLeft && A.creditTask) A.creditTask('review'); // hôm nay không còn thẻ nào → coi như đã ôn xong
     return `<h1 class="page-title">Ôn tập từ vựng</h1>
       <p class="muted">600 từ TOEIC${mineN ? ` + ${mineN} từ của bạn (tự thêm hoặc đã tra)` : ''} chung một lịch ôn. Từ hay xuất hiện trong đề (★★★) được ôn trước và dày hơn. Trả lời sai thì từ đó bị hỏi lại ngay trong buổi và lặp lại sớm hơn ở các ngày sau. Mỗi ngày ôn hết thẻ đến hạn là đủ, khoảng 10–15 phút.</p>
       <div class="toolbar">${[['', 'Tất cả'], ['1', 'Phần 1'], ['2', 'Phần 2'], ['3', 'Phần 3']].map(([k, n]) => `<a class="chip ${part === k ? 'is-on' : ''}" href="#/review${k ? '?part=' + k : ''}">${n}</a>`).join('')}</div>

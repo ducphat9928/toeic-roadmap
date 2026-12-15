@@ -29,11 +29,11 @@ Menu có 8 mục (máy tính: bên trái; điện thoại: thanh dưới đáy, 
 | Kế hoạch | Tab Lịch tuần · Lộ trình 5 tháng · Đầu ra · Hẹn giờ ca học |
 | Cài đặt | Giao diện sáng/tối, cỡ chữ, nhắc học (app Android), AI, đồng bộ & sao lưu |
 
-### Học bù
+### Ca học & học bù (không được nợ)
 
-Ngày bận không học được thì bù trong vòng **7 ngày**: thẻ "Học bù" ở trang Hôm nay liệt kê các ca còn thiếu (tối đa 3 ngày gần nhất, xem hết ở Lịch tuần). Tick ô hoặc bấm link bài học của ngày đó: kết quả được ghi vào đúng ngày bị lỡ, kèm dấu "học bù". Chuỗi ngày học tính theo **ngày có học** (làm bài, ôn từ, làm lại câu sai…), không bắt buộc tick đủ 2 ca; ngày nghỉ theo lịch không làm đứt chuỗi.
+Mỗi ca học có danh sách bài (vd Ca 1 Thứ 3: Nghe Part 1, Nghe Part 2). Không tick tay: một bài chỉ được tính khi **nghe hết các câu/đoạn và chọn đủ đáp án** rồi nộp (Reading: chọn đủ đáp án; Speaking/Writing: làm và chấm xong; Ôn từ vựng: ôn hết thẻ của ngày; Làm lại câu sai: hết câu đến hạn). Đủ bài thì ca tự tick.
 
-App Android có nhắc học hằng ngày (không báo nếu hôm đó đã học). Giọng đọc trên Android: có mạng thì dùng giọng chất lượng cao của Google, mất mạng tự chuyển sang giọng trong máy; tốc độ đọc được nhớ lại (mặc định 0.9x).
+Các ca chưa xong xếp thành hàng theo thứ tự ngày (Ca 1 trước Ca 2). Chỉ ca đầu hàng được học; ngày bị lỡ được đưa vào buổi học tiếp theo, học xong buổi cũ mới mở buổi mới. Ca học bù được ghi vào đúng ngày cũ kèm dấu "học bù". Chuỗi ngày học tính theo ngày có học.
 
 ## AI miễn phí
 

@@ -117,20 +117,51 @@
     return n;
   }
 
-  /* Học bù: buổi học còn thiếu của 7 ngày gần nhất (không tính hôm nay, ngày nghỉ) */
-  const MAKEUP_DAYS = 7;
-  function makeupList() {
+  /* ---------- Hàng đợi buổi học: không được nợ ----------
+     Mọi ca chưa xong từ ngày bắt đầu đến hôm nay xếp thành hàng (ngày cũ trước, Ca 1 trước Ca 2).
+     Chỉ ca đầu hàng được học; ca tự tick khi làm xong hết các bài của ca (nghe/làm hết rồi nộp). */
+  const taskKey = (h) => h.replace(/^#\//, '').replace(/&.*$/, '');
+  const tasksOf = (s) => (App.linksFor ? App.linksFor(s.text, s.key) : []).map(([label, href]) => ({ label, href, key: taskKey(href) }));
+  const logHas = (d, k) => !!(state.log[d] || {})[k];
+  const taskDone = (d, s, x) => logHas(d, s.key) || logHas(d, `${s.key}:${x.key}`);
+  function queueStart() { const r = state.resetAt ? iso(new Date(state.resetAt)) : ''; return r > P.start ? r : P.start; }
+  function queue(limit = 1000) {
     const out = [], t = today();
-    for (let i = MAKEUP_DAYS; i >= 1; i--) {
-      const d = addDays(t, -i);
-      if (d < P.start) continue;
+    for (let d = queueStart(); d <= t && out.length < limit; d = addDays(d, 1)) {
       const plan = dayPlan(d);
       if (plan.rest) continue;
-      const l = state.log[d] || {};
-      const left = plan.sessions.filter((x) => !l[x.key]);
-      if (left.length) out.push({ plan, left });
+      plan.sessions.forEach((s) => { if (!logHas(d, s.key)) out.push({ plan, s, date: d }); });
     }
-    return out;
+    return out.slice(0, limit);
+  }
+  function sessionState(d, key) {
+    if (logHas(d, key)) return 'done';
+    if (d > today()) return 'future';
+    const h = queue(1)[0];
+    return h && h.date === d && h.s.key === key ? 'current' : 'locked';
+  }
+  function finishSession(d, key) {
+    state.log[d] = Object.assign({}, state.log[d], { [key]: true }, d < today() ? { bu: (state.log[d] || {}).bu || today() } : {});
+  }
+  // Gọi khi làm xong 1 bài (đã nghe/làm hết + nộp): tính cho ca đầu hàng nếu ca đó có bài này
+  function creditTask(key) {
+    const h = queue(1)[0];
+    if (!h) return false;
+    const ts = tasksOf(h.s), x = ts.find((y) => y.key === key);
+    if (!x || taskDone(h.date, h.s, x)) return false;
+    state.log[h.date] = Object.assign({}, state.log[h.date], { [`${h.s.key}:${key}`]: true });
+    const left = ts.filter((y) => !taskDone(h.date, h.s, y)).length;
+    if (!left) finishSession(h.date, h.s.key);
+    save();
+    const when = h.date < today() ? ` (học bù ${fmt(h.date)})` : '';
+    toast(left ? `✓ ${x.label} · ${h.s.label}${when} còn ${left} bài` : `Hoàn thành ${h.s.label}${when}!`);
+    return true;
+  }
+  // tương thích: danh sách ngày còn nợ (ngày trước hôm nay)
+  function makeupList() {
+    const by = new Map();
+    queue().filter((x) => x.date < today()).forEach((x) => { if (!by.has(x.date)) by.set(x.date, { plan: x.plan, left: [] }); by.get(x.date).left.push(x.s); });
+    return [...by.values()];
   }
 
   function phaseStatus(i) {
@@ -173,33 +204,41 @@
   /* ---------- các màn hình ---------- */
   const views = {};
 
-  function sessionCard(plan, s, opts = {}) {
-    const done = state.log[plan.date] && state.log[plan.date][s.key];
-    return `<div class="session ${done ? 'is-done' : ''}">
-      <label class="check">
-        <input type="checkbox" data-action="toggle-session" data-date="${plan.date}" data-key="${s.key}" ${done ? 'checked' : ''} ${opts.disabled ? 'disabled' : ''}>
+  function taskList(plan, s, st) {
+    const ts = tasksOf(s);
+    if (!ts.length) return st === 'current' ? `<div class="go-links"><button class="btn btn-sm" data-action="finish-session" data-date="${plan.date}" data-key="${s.key}">✓ Đã làm xong ca này</button></div>` : '';
+    return `<ul class="tasks">${ts.map((x) => {
+      const ok = taskDone(plan.date, s, x);
+      return `<li class="${ok ? 'ok' : ''}"><span class="tk">${ok ? '✓' : '○'}</span>${st === 'current' && !ok ? `<a class="btn btn-sm" href="${x.href}">${esc(x.label)} →</a>` : `<span>${esc(x.label)}</span>`}</li>`;
+    }).join('')}</ul>`;
+  }
+  const ST_TXT = { done: 'Đã xong', current: 'Đang học', locked: 'Khóa · học xong buổi trước', future: 'Chưa tới ngày' };
+  function sessionCard(plan, s) {
+    const st = sessionState(plan.date, s.key);
+    const ts = tasksOf(s), n = ts.filter((x) => taskDone(plan.date, s, x)).length;
+    return `<div class="session st-${st} ${st === 'done' ? 'is-done' : ''}">
+      <div class="check"><span class="sbox" title="${ST_TXT[st]}">${st === 'done' ? '✓' : st === 'current' ? '▶' : ''}</span>
         <span>
-          <b>${esc(s.label)} <em>${s.min} phút</em></b>
+          <b>${esc(s.label)} <em>${s.min} phút</em> <span class="badge ${st === 'done' ? 'badge-done' : st === 'current' ? 'badge-active' : 'badge-lock'}">${ST_TXT[st]}${ts.length && st !== 'done' ? ` · ${n}/${ts.length} bài` : ''}</span></b>
           ${esc(s.text)}
         </span>
-      </label>
-      ${links(s, plan.date)}
+      </div>
+      ${st === 'current' || (st === 'done' && ts.length) ? taskList(plan, s, st) : ''}
     </div>`;
   }
-  const links = (s, date) => {
+  const links = (s) => {
     const l = App.linksFor ? App.linksFor(s.text, s.key) : [];
-    const dq = date && date !== today() ? `&d=${date}` : '';
-    return l.length ? `<div class="go-links">${l.map(([t, h]) => `<a class="btn btn-sm btn-ghost" href="${h}${h.includes('&s=') ? dq : ''}">${esc(t)} →</a>`).join('')}</div>` : '';
+    return l.length ? `<div class="go-links">${l.map(([t, h]) => `<a class="btn btn-sm btn-ghost" href="${h}">${esc(t)} →</a>`).join('')}</div>` : '';
   };
   function makeupCard() {
-    const list = makeupList();
-    if (!list.length) return '';
-    const n = list.reduce((a, x) => a + x.left.length, 0);
-    const show = list.slice(-3);
-    return `<section class="card makeup"><div class="card-head"><h2>Học bù · ${n} buổi còn thiếu</h2><a class="small" href="#/week">Lịch tuần →</a></div>
-      <p class="muted small">Ngày bận không học được thì học bù trong vòng ${MAKEUP_DAYS} ngày. Làm xong buổi nào thì tick buổi đó (hoặc bấm link luyện tập, tự tick khi nộp bài). Ngày đã học bù vẫn được tính vào chuỗi ngày học.</p>
-      ${show.map(({ plan, left }) => `<div class="mu-day"><h3>${esc(plan.name)} ${fmt(plan.date)}</h3>${left.map((x) => sessionCard(plan, x)).join('')}</div>`).join('')}
-      ${list.length > show.length ? `<p class="muted small">Và ${list.length - show.length} ngày nữa, xem trong <a href="#/week?w=-1">Lịch tuần</a>.</p>` : ''}
+    const q = queue(), owed = q.filter((x) => x.date < today());
+    if (!owed.length) return '';
+    const h = q[0];
+    const days = [...new Set(owed.map((x) => x.date))];
+    return `<section class="card makeup"><div class="card-head"><h2>Học bù trước · còn nợ ${owed.length} buổi</h2><a class="small" href="#/week">Lịch tuần →</a></div>
+      <p class="muted small">Không được nợ bài: buổi bị lỡ được đưa vào buổi học tiếp theo. Học xong buổi cũ thì buổi mới mới mở. Mỗi bài phải nghe/làm hết rồi nộp mới được tính.</p>
+      <div class="mu-day"><h3>${esc(h.plan.name)} ${fmt(h.date)}</h3>${sessionCard(h.plan, h.s)}</div>
+      ${owed.length > 1 ? `<p class="muted small">Tiếp theo: ${owed.slice(1, 6).map((x) => `${esc(x.s.label.split(' · ')[0])} ${fmtShort(x.date)}`).join(', ')}${owed.length > 6 ? '…' : ''} rồi mới tới hôm nay. (${days.length} ngày)</p>` : '<p class="muted small">Xong buổi này là tới bài hôm nay.</p>'}
     </section>`;
   }
 
@@ -230,6 +269,7 @@
 
     return `
       <section class="hero card">${hero}</section>
+      ${makeupCard()}<!--home-extra-->
       <div class="grid-2">
         <section class="card">
           <div class="card-head"><h2>Hôm nay · ${esc(plan.name)} ${fmt(t)}</h2><a class="btn btn-sm" href="#/timer">▶ Bắt đầu ca học</a></div>
@@ -247,7 +287,6 @@
           <div class="dots">${weekDots}</div>
         </section>
       </div>
-      ${makeupCard()}
       ${App.dashboardExtra ? App.dashboardExtra() : ''}
       <section class="card"><h2>Đếm ngược kỳ thi</h2><div class="stats">${exams}</div></section>`;
   };
@@ -402,8 +441,8 @@
       const cells = plan.rest
         ? `<td colspan="2" class="rest-cell">${esc(plan.restText)}</td>`
         : plan.sessions.map((x) => {
-          const done = state.log[d] && state.log[d][x.key];
-          return `<td><label class="check"><input type="checkbox" data-action="toggle-session" data-date="${d}" data-key="${x.key}" ${done ? 'checked' : ''}><span><b>${esc(x.label)}</b> ${esc(x.text)}</span></label>${d === t || (!done && d < t && d >= addDays(t, -MAKEUP_DAYS)) ? links(x, d) : ''}</td>`;
+          const stt = sessionState(d, x.key);
+          return `<td class="st-${stt}"><div class="check"><span class="sbox" title="${ST_TXT[stt]}">${stt === 'done' ? '✓' : stt === 'current' ? '▶' : ''}</span><span><b>${esc(x.label)}</b> ${esc(x.text)}</span></div>${stt === 'current' ? taskList(plan, x, stt) : ''}</td>`;
         }).join('');
       return `<tr class="${d === t ? 'is-today' : ''} st-${s}"><th>${esc(plan.name)}<br><small>${fmt(d)}</small></th>${cells}<td>${nl(plan.time)}</td><td>${esc(plan.note)}</td></tr>`;
     }).join('');
@@ -711,6 +750,12 @@ Kết bài: In conclusion, I strongly believe that [restate view] because [reaso
     if (!el) return;
     const a = el.dataset.action;
     switch (a) {
+      case 'finish-session': {
+        const d = el.dataset.date, k = el.dataset.key;
+        const p = dayPlan(d), s = p.sessions.find((x) => x.key === k);
+        if (s && sessionState(d, k) === 'current' && !tasksOf(s).length) { finishSession(d, k); save(); render(); toast('Đã xong ' + s.label); }
+        break;
+      }
       case 'nav-more': { const n = $('#nav'); const open = n.classList.toggle('open'); el.setAttribute('aria-expanded', String(open)); break; }
       case 'week-nav': weekOffset = el.dataset.dir === '0' ? 0 : weekOffset + Number(el.dataset.dir); render(); break;
       case 'timer-toggle':
@@ -783,13 +828,7 @@ Kết bài: In conclusion, I strongly believe that [restate view] because [reaso
     const el = ev.target;
     const a = el.dataset.action;
     if (a === 'toggle-session') {
-      const l = Object.assign({}, state.log[el.dataset.date]);
-      if (el.checked) l[el.dataset.key] = true; else delete l[el.dataset.key];
-      if (el.checked && el.dataset.date < today()) l.bu = l.bu || today(); // học bù
-      if (!l.ca1 && !l.ca2) delete l.bu;
-      if (Object.keys(l).length) state.log[el.dataset.date] = l; else delete state.log[el.dataset.date];
-      save(); render();
-      if (el.checked && el.dataset.date < today()) toast('Đã học bù ' + fmt(el.dataset.date));
+      render();
     } else if (a === 'toggle-deliverable') {
       if (el.checked) state.deliverables[el.dataset.key] = true; else delete state.deliverables[el.dataset.key];
       save(); render();
@@ -859,12 +898,8 @@ Kết bài: In conclusion, I strongly believe that [restate view] because [reaso
   const App = window.App = {
     P, views, esc, nl, uid, today, fmt, fmtShort, addDays, toast, render, save, route, query, dayPlan, dayStatus, streak, makeupList,
     get state() { return state; },
-    markSession(key) { // ?d=YYYY-MM-DD trên link: đang học bù cho ngày đó
-      const t = today(), q = query().get('d');
-      const d = q && /^\d{4}-\d{2}-\d{2}$/.test(q) && q < t && q >= addDays(t, -MAKEUP_DAYS) ? q : t;
-      state.log[d] = Object.assign({}, state.log[d], { [key]: true }, d !== t ? { bu: (state.log[d] || {}).bu || t } : {});
-      save();
-    },
+    markSession() { /* cũ: ca học giờ chỉ tự tick khi làm xong hết bài (creditTask) */ },
+    creditTask, queue, sessionState, tasksOf,
     tomb,
     replaceState(s, redraw) { // dùng khi đồng bộ: thay dữ liệu bằng bản đã gộp
       state = Object.assign(fresh(), s); actCache = null;

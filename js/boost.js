@@ -114,6 +114,8 @@
   A.views.redo = function () {
     const all = wl(), due = dueWrong(), open = all.filter((x) => !x.done), done = all.length - open.length;
     if (!rd || !rd.cur) {
+      // làm hết câu đến hạn (hoặc hôm nay không còn câu nào) → tính cho ca học có bài "Làm lại câu sai"
+      if (!due.length && A.creditTask) A.creditTask('redo');
       const ended = rd && rd.total ? `<section class="card done-card"><h2>Xong: đúng ${rd.right}/${rd.total}</h2><p class="muted">Câu đúng được hẹn lại sau vài ngày; câu sai gặp lại ngày mai.</p></section>` : '';
       const byPart = {};
       open.forEach((x) => { byPart[x.part] = (byPart[x.part] || 0) + 1; });
@@ -339,6 +341,8 @@ Viết tối đa 120 từ, đúng 3 gạch đầu dòng:
         ${W ? `<a class="btn" href="#/redo">Làm lại ${W} câu sai</a>` : ''}
         ${ri.due || ri.newLeft ? `<a class="btn ${W ? 'btn-ghost' : ''}" href="#/review">Ôn từ vựng: ${ri.due} đến hạn${ri.newLeft ? ` + ${ri.newLeft} từ mới` : ''}</a>` : ''}
       </div><p class="muted small">Làm phần này trước khi học bài mới: ôn đúng hạn giúp nhớ lâu hơn học thêm.${ri.done ? ` Hôm nay đã ôn ${ri.done} từ.` : ''}</p></section>`;
+    const M = '<!--home-extra-->';
+    if (html.includes(M)) return html.replace(M, M + card);
     const i = html.indexOf('</section>');
     return i < 0 ? card + html : html.slice(0, i + 10) + card + html.slice(i + 10);
   };
