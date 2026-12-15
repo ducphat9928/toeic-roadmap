@@ -49,7 +49,7 @@
   const vday = () => { const s = A.state; if (!s.vday || s.vday.date !== A.today()) s.vday = { date: A.today(), newDone: 0, done: 0, right: 0 }; return s.vday; };
   const isHard = (r) => r && r.w >= 2 && r.w >= r.r * 0.5;
   const stars = (f) => '★'.repeat(f) + '<span class="muted">' + '★'.repeat(3 - f) + '</span>';
-  const say = (t) => K.playSeq([{ text: t, g: 'W', seed: 0 }]);
+  const say = (t) => K.playSeq([{ text: t, g: 'N', seed: 0 }]);
 
   function nextDue(w, r) {
     let d = GAPS[Math.min(r.b, GAPS.length - 1)];

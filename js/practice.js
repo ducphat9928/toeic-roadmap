@@ -31,7 +31,7 @@
   // Tên giọng: Windows/Edge ghi rõ tên người; Google TTS trên Android dùng mã (vd en-us-x-iog-local) → nhận theo mã
   const MALE = /(guy|david|mark|george|ryan|christopher|eric|andrew|brian|roger|steffan|william|james|thomas|liam|daniel|\bmale|-x-(iol|iom|tpd|gbb|gbd|rjs)-)/i;
   const FEMALE = /(aria|jenny|zira|susan|hazel|libby|sonia|natasha|emma|ava|michelle|ana|clara|female|samantha|karen|moira|catherine|-x-(sfg|iob|iog|tpc|tpf|gba|gbc|gbg|fis)-)/i;
-  const ACCENTS = { mix: { label: 'Mỹ + Anh (giống đề thật)', re: /^en[-_](us|gb)/i }, us: { label: 'Chỉ giọng Mỹ', re: /^en[-_]us/i }, gb: { label: 'Chỉ giọng Anh', re: /^en[-_]gb/i } };
+  const ACCENTS = { mix: { label: 'Mỹ + Anh (giống đề thật)', re: /^en[-_](us|gb)/i }, us: { label: 'Anh-Mỹ (US)', re: /^en[-_]us/i }, gb: { label: 'Anh-Anh (UK)', re: /^en[-_]gb/i } };
   const accent = () => ACCENTS[localStorage.getItem('toeic-accent')] ? localStorage.getItem('toeic-accent') : 'mix';
   let allVoices = [], voices = [];
   const loadVoices = () => {
@@ -44,14 +44,29 @@
   };
   if ('speechSynthesis' in window) { loadVoices(); speechSynthesis.onvoiceschanged = loadVoices; }
   let rate = +localStorage.getItem('toeic-rate') || (window.AndroidBridge ? 0.9 : 0.95); // tốc độ đọc được nhớ lại
+  // giọng do người dùng chọn cho vai Nam / Nữ (lưu theo voiceURI); không có thì tự chọn như cũ
+  const pickedName = (g) => localStorage.getItem('toeic-voice-' + g) || '';
+  const findVoice = (id) => (id ? allVoices.find((v) => (v.voiceURI || v.name) === id) : null);
+  const ACC_VI = (lang) => /^en[-_]us/i.test(lang) ? 'Mỹ' : /^en[-_]gb/i.test(lang) ? 'Anh' : /^en[-_]au/i.test(lang) ? 'Úc' : /^en[-_]ca/i.test(lang) ? 'Canada' : /^en[-_]in/i.test(lang) ? 'Ấn Độ' : lang;
+  const voiceLabel = (v) => {
+    const sex = MALE.test(v.name) ? 'nam' : FEMALE.test(v.name) ? 'nữ' : '';
+    const m = /-x-([a-z]{3})-/i.exec(v.voiceURI || v.name); // giọng Google trên Android: en-us-x-iom-local
+    const nm = m ? m[1].toUpperCase() : v.name.replace(/^(Microsoft|Google)\s+/i, '').replace(/\s*-\s*English.*$/i, '').replace(/\s*\(.*?\)\s*/g, ' ').trim();
+    return `${ACC_VI(v.lang)}${sex ? ' · ' + sex : ''} · ${nm}${/natural|online/i.test(v.name) || v.net ? ' ★' : ''}`;
+  };
   function voiceFor(g, seed) {
+    const chosen = findVoice(pickedName(g));
+    if (chosen) return chosen;
     if (!voices.length) return null;
     const re = g === 'M' ? MALE : FEMALE;
     const pool = voices.filter((v) => re.test(v.name));
     const list = pool.length ? pool : voices;
     return list[Math.abs(seed) % list.length];
   }
+  // giọng đọc chính (Nam/Nữ) cho phần 1 người đọc: từ vựng, ví dụ, chép chính tả, tra từ (g = 'N')
+  const mainG = () => (localStorage.getItem('toeic-main-voice') === 'W' ? 'W' : 'M');
   function speak(text, g = 'W', seed = 0) {
+    if (g === 'N') g = mainG();
     return new Promise((res) => {
       if (!('speechSynthesis' in window)) return res();
       const u = new SpeechSynthesisUtterance(text);
@@ -65,27 +80,47 @@
     });
   }
   // phần chọn giọng trong mục Cài đặt
+  function voicePickers() {
+    if (!allVoices.length) return '<p class="muted small">Chưa tải được danh sách giọng của máy.</p>';
+    const sorted = (g) => allVoices.slice().sort((a, b) => ((g === 'M' ? MALE : FEMALE).test(b.name) - (g === 'M' ? MALE : FEMALE).test(a.name)) || voiceLabel(a).localeCompare(voiceLabel(b)));
+    const row = (g, title) => `<div class="voice-row"><label class="inline">${title} <select data-action="tts-voice" data-g="${g}">
+        <option value="">Tự động (đổi giọng theo câu)</option>
+        ${sorted(g).map((v) => `<option value="${esc(v.voiceURI || v.name)}" ${pickedName(g) === (v.voiceURI || v.name) ? 'selected' : ''}>${esc(voiceLabel(v))}</option>`).join('')}
+      </select></label><button class="btn btn-sm btn-ghost" data-action="tts-try" data-g="${g}">▶ Nghe thử</button></div>`;
+    return `<h3>Chọn giọng</h3><p class="muted small">Chọn rồi bấm Nghe thử để so sánh; đổi giọng bao nhiêu lần cũng được. ★ = giọng chất lượng cao.</p>
+      ${row('M', 'Giọng nam')}${row('W', 'Giọng nữ')}`;
+  }
   const voicePanel = () => {
     const us = allVoices.filter((v) => ACCENTS.us.re.test(v.lang)).length, gb = allVoices.filter((v) => ACCENTS.gb.re.test(v.lang)).length;
     return `<section class="card">
       <h2>Giọng đọc phần Nghe</h2>
       <p class="muted">Máy này có ${us} giọng Mỹ và ${gb} giọng Anh. Đề TOEIC thật dùng giọng Mỹ, Anh, Úc, Canada; nên luyện với cả Mỹ và Anh.</p>
       <div class="toolbar">
-        <select data-action="tts-accent" style="width:auto">${Object.entries(ACCENTS).map(([k, a]) => `<option value="${k}" ${k === accent() ? 'selected' : ''}>${a.label}</option>`).join('')}</select>
+        <label class="inline">Giọng <select data-action="tts-accent" style="width:auto">${Object.entries(ACCENTS).map(([k, a]) => `<option value="${k}" ${k === accent() ? 'selected' : ''}>${a.label}</option>`).join('')}</select></label>
+        <label class="inline">Giọng đọc chính <select data-action="tts-main" style="width:auto"><option value="M" ${mainG() === 'M' ? 'selected' : ''}>Nam</option><option value="W" ${mainG() === 'W' ? 'selected' : ''}>Nữ</option></select></label>
         <button class="btn btn-ghost" data-action="tts-test">Nghe thử</button>
       </div>
+      ${voicePickers()}
       ${window.AndroidBridge ? `<label class="inline"><input type="checkbox" data-action="tts-hq" ${localStorage.getItem('toeic-tts-hq') !== '0' ? 'checked' : ''}> Dùng giọng chất lượng cao khi có mạng (tự chuyển sang giọng trong máy khi mất mạng)</label>` : ''}
       ${window.AndroidBridge ? '<p class="muted small">Giọng nghe chưa tự nhiên hoặc thiếu giọng Anh? Vào Cài đặt điện thoại → Quản lý chung / Hệ thống → Ngôn ngữ → Chuyển văn bản thành giọng nói → chọn <b>Dịch vụ lời nói của Google</b> → Cài đặt → Cài đặt dữ liệu giọng nói → tải <b>English (United States)</b> và <b>English (United Kingdom)</b>. Sau đó mở lại app.</p>' : ''}
     </section>`;
   };
   if (A.views.settings) { const o = A.views.settings; A.views.settings = function () { return o() + voicePanel(); }; }
   document.addEventListener('change', (ev) => {
+    if (ev.target.dataset && ev.target.dataset.action === 'tts-voice') {
+      const g = ev.target.dataset.g;
+      if (ev.target.value) localStorage.setItem('toeic-voice-' + g, ev.target.value); else localStorage.removeItem('toeic-voice-' + g);
+      playSeq([{ text: g === 'M' ? 'Hello, I am the male voice. The meeting has been moved to Thursday afternoon.' : 'Hello, I am the female voice. Please submit the report by the end of the week.', g, seed: 0 }]);
+    }
+    if (ev.target.dataset && ev.target.dataset.action === 'tts-main') { localStorage.setItem('toeic-main-voice', ev.target.value); A.toast(ev.target.value === 'M' ? 'Giọng đọc chính: Nam' : 'Giọng đọc chính: Nữ'); }
     if (ev.target.dataset && ev.target.dataset.action === 'tts-hq') { localStorage.setItem('toeic-tts-hq', ev.target.checked ? '1' : '0'); A.toast(ev.target.checked ? 'Đã bật giọng chất lượng cao' : 'Chỉ dùng giọng trong máy'); }
     if (ev.target.dataset && ev.target.dataset.action === 'tts-accent') { localStorage.setItem('toeic-accent', ev.target.value); loadVoices(); A.toast('Đã đổi giọng đọc'); }
   });
   document.addEventListener('click', (ev) => {
+    const tr = ev.target.closest('[data-action="tts-try"]');
+    if (tr) { const g = tr.dataset.g; playSeq([{ text: g === 'M' ? 'Hello, I am the male voice. The meeting has been moved to Thursday afternoon.' : 'Hello, I am the female voice. Please submit the report by the end of the week.', g, seed: 0 }]); return; }
     const b = ev.target.closest('[data-action="tts-test"]');
-    if (b) playSeq([{ text: 'Good morning. The quarterly report is due on Friday.', g: 'W', seed: 0 }, { text: 'Thanks. I will send it to the finance team this afternoon.', g: 'M', seed: 1 }]);
+    if (b) playSeq([{ text: 'Welcome. This is the main voice for vocabulary and examples.', g: 'N', seed: 0, gap: 700 }, { text: 'Good morning. The quarterly report is due on Friday.', g: 'W', seed: 0 }, { text: 'Thanks. I will send it to the finance team this afternoon.', g: 'M', seed: 1 }]);
   });
   const stopSpeak = () => { if ('speechSynthesis' in window) speechSynthesis.cancel(); };
   let playToken = 0;

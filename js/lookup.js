@@ -165,7 +165,7 @@
     if (!t || !cur) return;
     const st = cur, a = t.dataset.lk;
     if (a === 'close') close();
-    if (a === 'say' && A.kit) A.kit.playSeq([{ text: st.word, g: 'W' }]);
+    if (a === 'say' && A.kit) A.kit.playSeq([{ text: st.word, g: 'N' }]);
     if (a === 'sent') {
       st.sentLoading = true; render(st);
       try { st.sent = await online(st.sentence); } catch (e) { st.sent = e.message === 'offline' ? 'Cần mạng để dịch cả câu.' : 'Chưa dịch được, thử lại sau.'; }

@@ -384,7 +384,7 @@
         A.toast(list.length ? `Đã ghi ${list.length} câu sai vào Sổ tay lỗi` : 'Không có câu sai');
         break;
       }
-      case 'dc-play': K.playSeq([{ text: ds.list[ds.idx], g: ds.idx % 2 ? 'M' : 'W', seed: ds.idx }]); break;
+      case 'dc-play': K.playSeq([{ text: ds.list[ds.idx], g: 'N', seed: ds.idx }]); break;
       case 'dc-check': {
         if (!ds.text.trim()) { A.toast('Hãy gõ câu bạn nghe được'); return; }
         ds.res = K.readAccuracy(ds.list[ds.idx], ds.text); ds.sum += ds.res.acc;
@@ -398,13 +398,13 @@
       case 'pl-read': markStep(u().id, el.dataset.k); break;
       case 'pl-ex': { const id = u().id, i = +el.dataset.i, b = u().learn[i];
         el.disabled = true; el.textContent = 'Đang đọc…';
-        K.playSeq(b.examples.map((e, k) => ({ text: e.replace(/\([^)]*\)/g, '').replace(/[[\]…]/g, '').replace(/\b[A-Z]{2,}\b/g, (w) => w.toLowerCase()).trim(), g: k % 2 ? 'M' : 'W', seed: k, gap: 600 }))).then((ok) => { if (ok) markStep(id, `b${i}`, 'Đã nghe ví dụ'); else if (el.isConnected) { el.disabled = false; el.textContent = '▶ Nghe ví dụ'; } });
+        K.playSeq(b.examples.map((e, k) => ({ text: e.replace(/\([^)]*\)/g, '').replace(/[[\]…]/g, '').replace(/\b[A-Z]{2,}\b/g, (w) => w.toLowerCase()).trim(), g: 'N', seed: 0, gap: 600 }))).then((ok) => { if (ok) markStep(id, `b${i}`, 'Đã nghe ví dụ'); else if (el.isConnected) { el.disabled = false; el.textContent = '▶ Nghe ví dụ'; } });
         break; }
       case 'pv-topic': { const id = u().id, i = +el.dataset.i, t = topicsOf(+el.dataset.p)[i];
         el.disabled = true; el.textContent = 'Đang đọc…';
-        K.playSeq(t.words.flatMap((w) => [{ text: w[0], g: 'W', seed: 0, gap: 300 }].concat(w[3] ? [{ text: w[3], g: 'M', seed: 0, gap: 700 }] : []))).then((ok) => { if (ok) markStep(id, `v${i}`, 'Đã nghe hết chủ đề'); else if (el.isConnected) { el.disabled = false; el.textContent = '▶ Nghe cả chủ đề'; } });
+        K.playSeq(t.words.flatMap((w) => [{ text: w[0], g: 'N', seed: 0, gap: 300 }].concat(w[3] ? [{ text: w[3], g: 'N', seed: 0, gap: 700 }] : []))).then((ok) => { if (ok) markStep(id, `v${i}`, 'Đã nghe hết chủ đề'); else if (el.isConnected) { el.disabled = false; el.textContent = '▶ Nghe cả chủ đề'; } });
         break; }
-      case 'pv-say': K.playSeq([{ text: el.dataset.t, g: 'W', seed: 0 }]); break;
+      case 'pv-say': K.playSeq([{ text: el.dataset.t, g: 'N', seed: 0 }]); break;
       case 'pv-jump': document.getElementById('vt-' + el.dataset.i)?.scrollIntoView({ behavior: 'smooth' }); break;
       case 'pv-add': {
         const have = new Set(A.state.vocab.map((v) => v.term.toLowerCase()));

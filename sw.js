@@ -1,7 +1,7 @@
 'use strict';
 /* Service worker: lưu toàn bộ app vào máy để mở được cả khi không có server/mạng.
    Có mạng (server đang chạy) → luôn lấy bản mới nhất rồi cập nhật bộ nhớ đệm. */
-const CACHE = 'toeic-app-v9';
+const CACHE = 'toeic-app-v10';
 const FILES = [
   './',
   'index.html',
