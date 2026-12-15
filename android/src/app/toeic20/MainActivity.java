@@ -48,6 +48,7 @@ public class MainActivity extends Activity {
     private static final String BASE = "https://" + HOST + "/";
     private static final int REQ_FILE = 11;
     private static final int REQ_MIC = 12;
+    private static final int REQ_NOTI = 13;
 
     private WebView web;
     private TextToSpeech tts;
@@ -252,6 +253,34 @@ public class MainActivity extends Activity {
             } catch (Exception e) {
                 js("window.__ttsDone && window.__ttsDone(" + id + ", false)");
             }
+        }
+
+        /* ---- nhắc học hằng ngày ---- */
+        @JavascriptInterface
+        public void setReminder(boolean on, int h, int m) {
+            ReminderReceiver.prefs(MainActivity.this).edit().putBoolean("on", on).putInt("h", h).putInt("m", m).apply();
+            ReminderReceiver.schedule(MainActivity.this);
+            if (on && Build.VERSION.SDK_INT >= 33 && checkSelfPermission("android.permission.POST_NOTIFICATIONS") != PackageManager.PERMISSION_GRANTED)
+                runOnUiThread(() -> requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, REQ_NOTI));
+        }
+
+        @JavascriptInterface
+        public String getReminder() {
+            android.content.SharedPreferences p = ReminderReceiver.prefs(MainActivity.this);
+            return "{\"on\":" + p.getBoolean("on", false) + ",\"h\":" + p.getInt("h", 20) + ",\"m\":" + p.getInt("m", 0) + "}";
+        }
+
+        @JavascriptInterface
+        public void markStudied(String date) { ReminderReceiver.prefs(MainActivity.this).edit().putString("studied", date).apply(); }
+
+        @JavascriptInterface
+        public void setReminderNote(String text) { ReminderReceiver.prefs(MainActivity.this).edit().putString("msg", text).apply(); }
+
+        @JavascriptInterface
+        public void testReminder() {
+            if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission("android.permission.POST_NOTIFICATIONS") != PackageManager.PERMISSION_GRANTED)
+                runOnUiThread(() -> requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, REQ_NOTI));
+            else ReminderReceiver.notifyNow(MainActivity.this);
         }
 
         @JavascriptInterface

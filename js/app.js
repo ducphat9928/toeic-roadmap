@@ -646,8 +646,8 @@ Kết bài: In conclusion, I strongly believe that [restate view] because [reaso
         </div>
       </section>
       <section class="card">
-        <h2>Chấm Writing/Speaking bằng Claude (tùy chọn)</h2>
-        <p class="muted">Máy đã tự chấm theo luật (miễn phí). Muốn nhận xét chi tiết như giáo viên, nhập API key Claude của bạn (tạo tại console.anthropic.com). Key chỉ lưu trong trình duyệt này, không nằm trong file sao lưu. Mỗi lần bấm "Chấm chi tiết" sẽ gửi đề + bài làm tới Anthropic và tính phí theo tài khoản của bạn (model claude-opus-5-5).</p>
+        <h2>AI chấm & sửa bài</h2>
+        <p class="muted">Mặc định dùng <b>AI miễn phí</b> chạy trên Cloudflare của bạn (giới hạn số lượt mỗi ngày để không phát sinh phí): chấm Writing/Speaking, sửa lỗi từng câu, viết bản tốt hơn, giải thích câu sai. Muốn nhận xét kỹ hơn thì nhập API key Claude (tính phí theo tài khoản Anthropic của bạn); để trống là dùng AI miễn phí.</p>
         <form data-form="api-key" class="form form-row">
           <input type="password" name="key" placeholder="sk-ant-…" value="${localStorage.getItem('toeic-roadmap-apikey') ? '••••••••••••' : ''}" autocomplete="off">
           <button class="btn">Lưu key</button>

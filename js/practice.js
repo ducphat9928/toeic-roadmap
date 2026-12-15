@@ -209,7 +209,7 @@
       { ok: w2, text: `Dùng từ "${item.words[1]}"` },
       { ok: n === 1, text: 'Viết đúng 1 câu' },
       { ok: issues.length === 0, text: 'Không có lỗi ngữ pháp phát hiện được' },
-      { ok: null, text: 'Câu khớp với nội dung tranh (tự kiểm tra / chấm bằng Claude)' }
+      { ok: null, text: 'Câu khớp với nội dung tranh (tự kiểm tra / chấm bằng AI)' }
     ];
     let score = 3;
     if (!(w1 && w2)) score = 1;
@@ -306,7 +306,7 @@
     return { acc: a.length ? dp[a.length][b.length] / a.length : 0, refWords: a, hit };
   }
 
-  /* =================== Chấm chi tiết bằng Claude (tùy chọn) =================== */
+  /* =================== Chấm & sửa bài bằng AI (tùy chọn) =================== */
   const AI_KEY = 'toeic-roadmap-apikey';
   const RUBRIC = {
     w1: 'TOEIC Writing Q1–5 (write ONE sentence based on a picture using the two given words). Score 0–3. 3 = one sentence, both words used appropriately, no grammatical errors, relevant to the picture. 2 = uses both words but has errors that do not obscure meaning, or more than one sentence. 1 = omits one or both words, or the sentence is not relevant to the picture. 0 = no answer or not English.',
@@ -317,7 +317,18 @@
   const AI_SYSTEM = 'You are an experienced TOEIC Speaking & Writing teacher for Vietnamese learners. Grade strictly using the official-style rubric you are given. Respond with ONLY one JSON object, no other text: {"score": number, "max": number, "summary": string (Vietnamese, 2-3 sentences), "strengths": string[] (Vietnamese), "corrections": [{"original": string, "corrected": string, "explanation": string (Vietnamese)}], "improved": string (an improved English version of the answer, one band higher)}';
   async function aiGrade(kind, task, answer, max) {
     const key = localStorage.getItem(AI_KEY);
-    if (!key) throw new Error('Chưa có API key — nhập ở mục "Sao lưu & cài đặt".');
+    const prompt = `Rubric: ${RUBRIC[kind]}\nMaximum score: ${max}\n\nTask given to the student:\n${task}\n\nStudent's answer:\n${answer || '(no answer)'}`;
+    const parse = (text, by) => {
+      const m = String(text).match(/\{[\s\S]*\}/);
+      let r = null;
+      try { r = m && JSON.parse(m[0]); } catch (e) { r = null; }
+      if (!r) throw new Error('Không đọc được kết quả chấm, bấm chấm lại.');
+      return Object.assign({ max }, r, { by });
+    };
+    if (!key) { // không có key Claude → AI miễn phí trên Cloudflare của bạn
+      if (!A.freeAI) throw new Error('Chưa có AI miễn phí.');
+      return parse(await A.freeAI(AI_SYSTEM, prompt), 'AI miễn phí');
+    }
     const { default: Anthropic } = await import('https://esm.sh/@anthropic-ai/sdk');
     const client = new Anthropic({ apiKey: key, dangerouslyAllowBrowser: true });
     let msg;
@@ -329,7 +340,7 @@
         fallbacks: 'default',
         output_config: { effort: 'medium' },
         system: AI_SYSTEM,
-        messages: [{ role: 'user', content: `Rubric: ${RUBRIC[kind]}\nMaximum score: ${max}\n\nTask given to the student:\n${task}\n\nStudent's answer:\n${answer || '(no answer)'}` }]
+        messages: [{ role: 'user', content: prompt }]
       });
     } catch (e) {
       if (e instanceof Anthropic.AuthenticationError) throw new Error('API key không hợp lệ.');
@@ -338,17 +349,14 @@
       throw e;
     }
     if (msg.stop_reason === 'refusal') throw new Error('Claude từ chối chấm câu trả lời này.');
-    const text = msg.content.filter((b) => b.type === 'text').map((b) => b.text).join('');
-    const m = text.match(/\{[\s\S]*\}/);
-    if (!m) throw new Error('Không đọc được kết quả chấm.');
-    return JSON.parse(m[0]);
+    return parse(msg.content.filter((b) => b.type === 'text').map((b) => b.text).join(''), 'Claude');
   }
   function aiBlock(r) {
     if (!r) return '';
-    if (r.loading) return '<div class="ai-box muted">Claude đang chấm…</div>';
+    if (r.loading) return '<div class="ai-box muted">AI đang chấm…</div>';
     if (r.error) return `<div class="ai-box ai-err">${esc(r.error)}</div>`;
     return `<div class="ai-box">
-      <div class="ai-score">Claude chấm: <b>${esc(r.score)}/${esc(r.max)}</b></div>
+      <div class="ai-score">${esc(r.by || 'AI')} chấm: <b>${esc(r.score)}/${esc(r.max)}</b></div>
       <p>${esc(r.summary)}</p>
       ${r.strengths && r.strengths.length ? `<b>Điểm mạnh</b><ul>${r.strengths.map((s) => `<li>${esc(s)}</li>`).join('')}</ul>` : ''}
       ${r.corrections && r.corrections.length ? `<b>Sửa lỗi</b><ul class="corr">${r.corrections.map((c) => `<li><s>${esc(c.original)}</s> → <ins>${esc(c.corrected)}</ins><br><small>${esc(c.explanation)}</small></li>`).join('')}</ul>` : ''}
@@ -660,7 +668,7 @@
             <p><b>Máy nghe được:</b> ${r.transcript ? esc(r.transcript) : '<i class="muted">(trống)</i>'}</p>
             <p class="small muted">${r.wc} từ · ~${r.wpm} từ/phút (nên 110–150) · ${r.fillers} lần "um/uh"</p>
             ${detail}${issueList(r.issues || [])}
-            ${r.transcript ? `<button class="btn btn-sm btn-ghost" data-action="sp-ai" data-i="${i}">Chấm chi tiết bằng Claude</button>` : ''}
+            ${r.transcript ? `<button class="btn btn-sm btn-ghost" data-action="sp-ai" data-i="${i}">Chấm & sửa bài bằng AI</button>` : ''}
             ${aiBlock(r.ai)}
           </section>`;
         }).join('');
@@ -710,7 +718,7 @@
         <div class="small muted"><span id="w-wc-${i}">${words(ws.texts[i]).length}</span> từ</div>
         ${r ? `<div class="grade"><div class="grade-score">${r.score}/${r.max}</div>${checklist(r.checks)}${issueList(r.issues)}
           ${q === 1 ? `${it.f ? `<div class="fx"><b>Công thức:</b> ${esc(it.f)}</div>` : ''}<div class="small">Câu mẫu: <i>${esc(it.sample)}</i></div>` : ''}
-          <div class="toolbar"><button class="btn btn-sm btn-ghost" data-action="w-ai" data-i="${i}">Chấm chi tiết bằng Claude</button>
+          <div class="toolbar"><button class="btn btn-sm btn-ghost" data-action="w-ai" data-i="${i}">Chấm & sửa bài bằng AI</button>
           ${r.issues.length ? `<button class="btn btn-sm btn-ghost" data-action="w-errors" data-i="${i}">Ghi lỗi vào Sổ tay</button>` : ''}</div>
           ${aiBlock(r.ai)}</div>` : ''}
       </section>`;
@@ -720,7 +728,7 @@
       <div class="toolbar">${Object.keys(W_TITLES).map((k) => `<a class="chip ${+k === q ? 'is-on' : ''}" href="#/write?q=${k}">${W_TITLES[k].split(' · ')[0]}</a>`).join('')}
         ${done ? '' : `<span class="timer-pill"><span id="w-timer">${mmss((ws.end - Date.now()) / 1000)}</span></span>`}</div>
       ${lessonLink(`#/write?q=${q}`)}
-      ${done ? `<div class="result-bar">Điểm ước tính: <b>${total}/${max}</b> · ${mmss(ws.used)} <small class="muted">— máy chấm theo luật (độ dài, nhiệm vụ, lỗi ngữ pháp thường gặp); bấm "Chấm chi tiết bằng Claude" để có nhận xét như giáo viên.</small></div>` : '<p class="muted">Hết giờ sẽ tự nộp bài, như thi thật. Không dùng từ điển hay công cụ sửa lỗi.</p>'}
+      ${done ? `<div class="result-bar">Điểm ước tính: <b>${total}/${max}</b> · ${mmss(ws.used)} <small class="muted">— máy chấm theo luật (độ dài, nhiệm vụ, lỗi ngữ pháp thường gặp); bấm "Chấm & sửa bài bằng AI" để được sửa lỗi từng câu và có bản viết hay hơn.</small></div>` : '<p class="muted">Hết giờ sẽ tự nộp bài, như thi thật. Không dùng từ điển hay công cụ sửa lỗi.</p>'}
       ${items}
       <div class="toolbar">${done ? '<button class="btn" data-action="w-new">Làm đề khác</button>' : '<button class="btn" data-action="w-submit">Nộp bài</button>'}</div>`;
   };
@@ -897,13 +905,15 @@
       }
       case 'l-submit': stopSpeak(); ls.submitted = true; {
         let c = 0, t = 0; ls.groups.forEach((g, gi) => g.items.forEach((it, qi) => { t++; if (ls.answers[`${gi}-${qi}`] === it.answer) c++; }));
-        record({ skill: 'Listening', part: `Part ${ls.part}`, score: c, max: t });
+        const x = A.logTest ? A.logTest(ls.groups, ls.answers, { label: `Listening Part ${ls.part}` }) : {};
+        record({ skill: 'Listening', part: `Part ${ls.part}`, score: c, max: t, parts: x.parts });
       } A.render(); window.scrollTo(0, 0); break;
       case 'l-new': stopSpeak(); buildListening(ls.part); A.render(); break;
       case 'l-errors': wrongToErrors(ls, ls.groups, 'Listening', `Part ${ls.part}`); break;
       case 'r-submit': rs.submitted = true; rs.used = Math.round((Date.now() - rs.start) / 1000); {
         let c = 0, t = 0; rs.groups.forEach((g, gi) => g.items.forEach((it, qi) => { t++; if (rs.answers[`${gi}-${qi}`] === it.answer) c++; }));
-        record({ skill: 'Reading', part: `Part ${rs.part}`, score: c, max: t });
+        const x = A.logTest ? A.logTest(rs.groups, rs.answers, { label: `Reading Part ${rs.part}` }) : {};
+        record({ skill: 'Reading', part: `Part ${rs.part}`, score: c, max: t, parts: x.parts, topics: x.topics, sec: rs.used });
       } A.render(); window.scrollTo(0, 0); break;
       case 'r-new': buildReading(rs.part, rs.topic); A.render(); break;
       case 'r-errors': wrongToErrors(rs, rs.groups, rs.part === 5 ? 'Ngữ pháp' : 'Reading', `Part ${rs.part}`); break;

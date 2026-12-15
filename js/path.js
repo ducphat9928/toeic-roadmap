@@ -104,7 +104,8 @@
     const firstPass = ok && !s.passed;
     if (ok && !s.passed) s.passed = A.today();
     A.state.practice = A.state.practice || [];
-    A.state.practice.push({ id: A.uid(), date: A.today(), skill: 'Lộ trình', part: u.title, score: c, max: ts.total });
+    const x = A.logTest ? A.logTest(ts.groups, ts.answers, { label: u.title }) : {};
+    A.state.practice.push({ id: A.uid(), date: A.today(), skill: 'Lộ trình', part: u.title, score: c, max: ts.total, parts: x.parts, topics: x.topics });
     A.save();
     const next = U[U.indexOf(u) + 1];
     if (firstPass) A.toast(u.chapterTest && next ? `Qua chương ${u.ch}! Mở ${D.chapters[next.ch - 1].title}` : next ? `Qua bài! Đã mở khóa: ${next.title}` : 'Hoàn thành toàn bộ lộ trình!');

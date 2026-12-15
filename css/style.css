@@ -35,8 +35,9 @@
 
 * { box-sizing: border-box; }
 html, body { margin: 0; }
+html { font-size: var(--zoom, 100%); }
 body {
-  font: 15px/1.6 "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", sans-serif;
+  font: .9375rem/1.6 "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", sans-serif;
   color: var(--ink);
   background: var(--bg);
   -webkit-font-smoothing: antialiased;
@@ -487,3 +488,32 @@ ol.shadow { padding-left: 20px; line-height: 1.9; }
 .ts-line:hover { background: var(--subtle); }
 .ts-line.is-playing { background: var(--navy-soft); border-left-color: var(--navy); }
 .ts-who { display: inline-block; min-width: 64px; font-size: .75rem; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .03em; }
+
+/* ---------- thống kê, làm lại câu sai ---------- */
+.pred { display: flex; gap: 28px; flex-wrap: wrap; margin-bottom: 10px; }
+.pred-num { font-size: 2rem; font-weight: 700; line-height: 1.1; color: var(--navy); }
+.meter { height: 7px; background: var(--subtle); border-radius: 4px; overflow: hidden; margin: 4px 0 2px; }
+.meter i { display: block; height: 100%; background: var(--warn); }
+.meter.ok i { background: var(--ok); }
+.meter.bad i { background: var(--bad); }
+
+/* ---------- giao diện tối ---------- */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --ink: #e6e9ee; --ink-2: #c3c9d2; --muted: #9aa3af; --faint: #6b7280;
+  --line: #2a3240; --line-2: #364051;
+  --bg: #0f141b; --surface: #171d26; --subtle: #1f2733;
+  --navy: #8db3e6; --navy-dark: #b4cdf0; --navy-soft: #1d2a3d;
+  --ok: #4cc38a; --ok-soft: #13271e; --bad: #f08a80; --bad-soft: #2c1715; --warn: #e0a650; --warn-soft: #2a2112;
+}
+[data-theme="dark"] .btn, [data-theme="dark"] .btn:hover, [data-theme="dark"] .logo,
+[data-theme="dark"] .chip.is-on, [data-theme="dark"] a.chip.is-on, [data-theme="dark"] .stage.is-active,
+[data-theme="dark"] #toast, [data-theme="dark"] .dot-done { color: var(--bg); }
+[data-theme="dark"] .btn-ghost, [data-theme="dark"] .btn-ghost:hover { color: var(--ink); }
+[data-theme="dark"] .btn-bad, [data-theme="dark"] .btn-bad:hover { color: var(--bad); border-color: var(--line-2); }
+[data-theme="dark"] .stage.is-active small { color: var(--line-2); }
+[data-theme="dark"] .session.is-done, [data-theme="dark"] .result-bar, [data-theme="dark"] .lesson-item.is-done,
+[data-theme="dark"] .done-card, [data-theme="dark"] .timer-pill.over, [data-theme="dark"] .warn,
+[data-theme="dark"] .ai-box.ai-err, [data-theme="dark"] .result-bar.fail { border-color: var(--line-2); }
+[data-theme="dark"] .schedule tr.is-today td, [data-theme="dark"] .schedule tr.is-today th, [data-theme="dark"] .path-table tr.is-cur td { background: var(--subtle); }
+[data-theme="dark"] img { opacity: .92; }

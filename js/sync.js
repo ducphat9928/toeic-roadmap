@@ -69,6 +69,7 @@
     const cardKey = (a, b) => [[a.t || 0, b.t || 0], [a.due || '', b.due || ''], [a.box || 0, b.box || 0]];
     o.vocab = unionById(L.vocab, R.vocab, del, (a, b) => newer(a, b, cardKey));
     ['errors', 'scores', 'practice', 'paraphrase'].forEach((k) => { o[k] = unionById(L[k], R[k], del); });
+    o.wrong = unionById(L.wrong, R.wrong, del, (a, b) => newer(a, b, (x, y) => [[x.t || 0, y.t || 0]])); // câu sai: lấy bản làm gần nhất
 
     o.lessons = {};
     keysOf(L.lessons, R.lessons).forEach((id) => {

@@ -110,7 +110,9 @@
       if (xq.kind === 'quick') {
         const c = xq.items.filter((it, i) => xq.answers[i] === it.answer).length;
         A.state.practice = A.state.practice || [];
-        A.state.practice.push({ id: A.uid(), date: A.today(), skill: 'Học nhanh', part: '10 câu trộn', score: c, max: xq.items.length });
+        const ans = {}; Object.entries(xq.answers).forEach(([i, v]) => { ans[`${i}-0`] = v; });
+        const x = A.logTest ? A.logTest(xq.items.map((it) => ({ items: [it] })), ans, { label: 'Học nhanh 10 phút' }) : {};
+        A.state.practice.push({ id: A.uid(), date: A.today(), skill: 'Học nhanh', part: '10 câu trộn', score: c, max: xq.items.length, parts: x.parts, topics: x.topics });
         A.save();
       }
       A.render(); window.scrollTo(0, 0);

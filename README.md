@@ -22,12 +22,19 @@ Dữ liệu lưu trong localStorage của trình duyệt — vào mục **Sao l�
 | Lộ trình 5 tháng | 5 giai đoạn, đầu ra bắt buộc cuối tháng (tick), trạng thái tự cập nhật |
 | Lịch tuần | Lịch mẫu 7 ngày theo tuần 1–20, áp dụng quy tắc theo tháng (CN nghỉ ở Tháng 1–2, thi thử từ Tháng 3; Q8/Q11 Thứ 7 từ Tháng 3) |
 | 📘 Bài học | 17 bài theo tháng: công thức → bài tập áp dụng ngay → mở khóa công thức tiếp (6 chuyên đề Part 5, Part 1–4, Part 7, S&W) |
-| ✏️ Luyện tập | Listening Part 1–4 (giọng đọc của trình duyệt), Reading Part 5–7 (có giải thích), Speaking Q1–11 (ghi âm + nhận dạng giọng nói), Writing Q1–8 (chấm tự động + chấm bằng Claude nếu nhập API key) |
+| ✏️ Luyện tập | Listening Part 1–4 (giọng đọc của trình duyệt), Reading Part 5–7 (có giải thích), Speaking Q1–11 (ghi âm + nhận dạng giọng nói), Writing Q1–8 (chấm theo luật + chấm & sửa bài bằng AI miễn phí; nhập API key Claude nếu muốn chấm kỹ hơn) |
 | Hẹn giờ ca học | Ca 1 → nghỉ 10p → Ca 2, có chuông, tự đánh dấu hoàn thành |
 | Từ vựng | Thẻ ghi nhớ theo hộp Leitner (1–3–7–14–30 ngày), mục tiêu 400 cụm; nhập nhiều dòng `cụm | nghĩa | chủ đề` |
 | Sổ tay lỗi | Ghi lỗi sai theo kỹ năng/Part sau mỗi đề thi thử |
-| Điểm thi thử | Lưu điểm L&R và S&W, biểu đồ so với vùng mục tiêu |
+| Làm lại câu sai | Câu sai ở Luyện tập, Lộ trình, Học nhanh tự vào hàng đợi; làm lại sau 1 → 3 → 7 → 14 ngày, đúng 4 lần liên tiếp là thuộc; nút "Vì sao sai? Hỏi AI" |
+| Điểm & thống kê | Điểm L&R ước tính từ % đúng từng Part (30 ngày), tốc độ giây/câu Part 5–7, chuyên đề yếu; lưu điểm L&R và S&W, biểu đồ so với vùng mục tiêu |
 | Khung mẫu S&W | A-R-E, Speaking Q8–10, dàn ý Writing Q8, 5 khung email, 40 động từ bất quy tắc |
+
+Cài đặt: giao diện sáng/tối, cỡ chữ; app Android có nhắc học hằng ngày (không báo nếu hôm đó đã học).
+
+## AI miễn phí
+
+`functions/api/ai.js` chạy Workers AI trên tài khoản Cloudflare của bạn (binding `AI`), giới hạn 40 lượt/ngày (đếm trong KV) để nằm trong hạn mức miễn phí. Dùng cho: giải thích câu sai, chấm & sửa Writing/Speaking khi không nhập API key Claude. Cập nhật lên mạng bằng `Cap nhat web.cmd`.
 
 ## Lộ trình qua cửa (L&R)
 
@@ -51,6 +58,7 @@ js/path-data.js lộ trình L&R qua cửa: 18 bài (3 giai đoạn), phần họ
 js/content-listening-more.js, js/content-reading-more.js  thêm Part 3–4 (12 + 12 bài) và Part 6–7 (8 + 11 bộ)
 js/vocab600.js  600 từ vựng (từ, loại từ, nghĩa, cụm đi kèm, tần suất)
 js/review.js    ôn tập từ vựng ngắt quãng (#/review)
+js/boost.js     làm lại câu sai (#/redo), thống kê & điểm ước tính, AI miễn phí, giao diện tối, nhắc học
 js/path.js      trang quản lý tiến độ (#/path), học / kiểm tra từng bài (#/unit), chép chính tả, shadowing, sổ paraphrase
 img/photos/     ảnh thật Part 1, Speaking Q3–4, Writing Q1–5 (Creative Commons; tác giả và giấy phép ghi dưới mỗi ảnh, danh sách trong PHOTO_CREDITS ở js/content.js)
 ```
