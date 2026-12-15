@@ -53,7 +53,7 @@ Nút "Học xong" chỉ mở khi đã làm hết phần Học: nghe hết ví d�
 
 ## Ôn tập từ vựng
 
-Mục Từ vựng trên thanh bên. 600 từ TOEIC theo 15 chủ đề, mỗi từ có mức tần suất ★★★/★★/★. Ôn ngắt quãng: từ ★★★ và từ hay sai được ôn trước và dày hơn; câu sai được hỏi lại ngay trong buổi. Kiểu hỏi đổi theo độ thuộc: thẻ mới → chọn nghĩa → nghe chọn nghĩa → Việt→Anh → gõ từ → điền cụm. Từ bạn tự thêm hoặc tra (tab Thẻ của tôi) được đưa vào cùng lịch ôn và ưu tiên học trước.
+Mục Từ vựng trên thanh bên. 600 từ TOEIC theo 15 chủ đề, mỗi từ có mức tần suất ★★★/★★/★. Ôn ngắt quãng: từ ★★★ và từ hay sai được ôn trước và dày hơn; câu sai được hỏi lại ngay trong buổi. Kiểu hỏi đổi theo độ thuộc, viết ra từ sớm: thẻ mới → gõ lại ngay (gợi ý chữ đầu) → chọn nghĩa → gõ từ → nghe chọn nghĩa → điền vào cụm → Việt→Anh → gõ/điền xen kẽ. Gõ sai phải gõ lại đúng 1 lần mới sang thẻ tiếp. Từ bạn tự thêm hoặc tra (tab Thẻ của tôi) được đưa vào cùng lịch ôn và ưu tiên học trước.
 
 ## Cấu trúc
 

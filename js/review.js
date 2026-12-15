@@ -7,7 +7,7 @@
   const { esc } = A;
   const { LET } = K;
   const GAPS = [0, 1, 2, 4, 8, 16, 32]; // ngày, theo hộp 0..6
-  const MODES = ['mc-en', 'listen', 'mc-vn', 'type', 'fill', 'type', 'fill'];
+  const MODES = ['mc-en', 'type', 'listen', 'fill', 'mc-vn', 'type', 'fill']; // viết ra (gõ/điền) xen kẽ từ sớm: tự nhớ ra từ giúp nhớ lâu hơn chọn đáp án
   const MODE_NAME = { card: 'Thẻ mới', 'mc-en': 'Chọn nghĩa', listen: 'Nghe → chọn nghĩa', 'mc-vn': 'Việt → Anh', type: 'Gõ lại từ', fill: 'Điền vào cụm' };
 
   let BASE = null, ALL = null, sig = '';
@@ -115,21 +115,27 @@
       }
       A.save();
     }
-    if (!ok) ss.queue.splice(Math.min(ss.idx + 3, ss.queue.length), 0, makeCard(w, 'mc-en')); // sai → hỏi lại sau 3 thẻ
+    if (!ok) ss.queue.splice(Math.min(ss.idx + 3, ss.queue.length), 0, makeCard(w, c.options ? 'mc-en' : 'type')); // sai → hỏi lại sau 3 thẻ
+    ss.fix = !ok && !c.options; ss.fixed = ''; // gõ sai → phải gõ lại đúng 1 lần
   }
   function next() {
     const c = ss.queue[ss.idx];
-    if (c.mode === 'card') { // thẻ mới → kiểm tra ngay bằng câu chọn nghĩa
+    if (ss.state === 'shown' && ss.fix) { // chưa gõ lại đúng thì chưa qua
+      if (norm(ss.fixed) === norm(c.w.term)) ss.fix = false;
+      else { A.toast('Gõ lại đúng từ "' + c.w.term + '" để nhớ cách viết'); document.querySelector('.rv-fix')?.focus(); return; }
+    }
+    if (c.mode === 'card') { // thẻ mới → gõ lại ngay (có gợi ý chữ đầu)
       const r = rv()[c.w.key] || (rv()[c.w.key] = { b: 0, r: 0, w: 0 });
       r.last = A.today(); r.t = Date.now(); r.due = A.today(); vday().newDone++; A.save();
-      ss.queue.splice(ss.idx + 1, 0, makeCard(c.w, 'mc-en'));
+      ss.queue.splice(ss.idx + 1, 0, makeCard(c.w, 'type'));
     }
-    ss.idx++; ss.state = 'ask'; ss.mine = null; ss.typed = ''; ss.ok = null;
+    ss.idx++; ss.state = 'ask'; ss.mine = null; ss.typed = ''; ss.ok = null; ss.fix = false; ss.fixed = '';
     const n = ss.queue[ss.idx];
     if (n && n.mode === 'listen') setTimeout(() => say(n.w.term), 250);
     A.render();
     setTimeout(() => document.querySelector('.rv-input')?.focus(), 30);
   }
+  const focusFix = () => setTimeout(() => document.querySelector('.rv-fix')?.focus(), 30);
   const norm = (t) => String(t).toLowerCase().replace(/[^a-z' -]/g, '').replace(/\s+/g, ' ').trim();
 
   function cardHtml(c) {
@@ -161,7 +167,9 @@
         <input class="rv-input ${shown ? (ss.ok ? 'ok-in' : 'bad-in') : ''}" data-action="rv-type" value="${esc(ss.typed)}" ${shown ? 'readonly' : ''} autocomplete="off" spellcheck="false" placeholder="Gõ rồi nhấn Enter">
         ${shown ? '' : '<div class="toolbar"><button class="btn" data-action="rv-check">Kiểm tra (Enter)</button><button class="btn btn-ghost btn-sm" data-action="rv-dunno">Không nhớ</button></div>'}`;
     }
-    const fb = shown ? `<div class="why ${ss.ok ? 'good' : 'bad'}">${ss.ok ? '✓ Chính xác!' : '✗ Chưa đúng. Từ này sẽ được hỏi lại sau ít thẻ nữa và ôn lại sớm hơn.'}</div>${reveal}
+    const fix = shown && ss.fix ? `<p class="small"><b>Gõ lại đúng 1 lần để nhớ cách viết:</b></p>
+      <input class="rv-input rv-fix" data-action="rv-fix" value="${esc(ss.fixed || '')}" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${esc(w.term)}">` : '';
+    const fb = shown ? `<div class="why ${ss.ok ? 'good' : 'bad'}">${ss.ok ? '✓ Chính xác!' : '✗ Chưa đúng. Từ này sẽ được hỏi lại sau ít thẻ nữa và ôn lại sớm hơn.'}</div>${reveal}${fix}
       <div class="toolbar"><button class="btn" data-action="rv-next">Tiếp (Enter)</button></div>` : '';
     return head + body + fb;
   }
@@ -232,7 +240,7 @@
   function check() {
     const c = ss.queue[ss.idx];
     if (!ss.typed.trim()) return;
-    grade(norm(ss.typed) === norm(c.w.term)); A.render();
+    grade(norm(ss.typed) === norm(c.w.term)); A.render(); if (ss.fix) focusFix();
   }
   document.addEventListener('click', (ev) => {
     const el = ev.target.closest('[data-action]');
@@ -247,12 +255,16 @@
       case 'rv-say-t': say(el.dataset.t); break;
       case 'rv-pick': if (ss.state === 'ask') { ss.mine = +el.dataset.v; grade(ss.mine === ss.queue[ss.idx].answer); A.render(); } break;
       case 'rv-check': check(); break;
-      case 'rv-dunno': ss.typed = ss.typed || '—'; grade(false); A.render(); break;
+      case 'rv-dunno': ss.typed = ss.typed || '—'; grade(false); A.render(); if (ss.fix) focusFix(); break;
       case 'rv-next': next(); break;
       default:
     }
   });
-  document.addEventListener('input', (ev) => { if (ev.target.dataset && ev.target.dataset.action === 'rv-type' && ss) ss.typed = ev.target.value; });
+  document.addEventListener('input', (ev) => {
+    if (!ss || !ev.target.dataset) return;
+    if (ev.target.dataset.action === 'rv-type') ss.typed = ev.target.value;
+    if (ev.target.dataset.action === 'rv-fix') { ss.fixed = ev.target.value; ev.target.classList.toggle('ok-in', norm(ss.fixed) === norm(ss.queue[ss.idx].w.term)); }
+  });
   document.addEventListener('change', (ev) => {
     if (ev.target.dataset && ev.target.dataset.action === 'rv-newper') { vset().newPerDay = +ev.target.value; A.save(); A.render(); }
   });
