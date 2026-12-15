@@ -35,6 +35,12 @@ Mỗi ca học có danh sách bài (vd Ca 1 Thứ 3: Nghe Part 1, Nghe Part 2). 
 
 Các ca chưa xong xếp thành hàng theo thứ tự ngày (Ca 1 trước Ca 2). Chỉ ca đầu hàng được học; ngày bị lỡ được đưa vào buổi học tiếp theo, học xong buổi cũ mới mở buổi mới. Ca học bù được ghi vào đúng ngày cũ kèm dấu "học bù". Chuỗi ngày học tính theo ngày có học.
 
+## Giọng đọc & nhắc học
+
+Cài đặt → Giọng đọc phần Nghe: chọn Anh-Mỹ / Anh-Anh / cả hai, giọng đọc chính Nam hoặc Nữ (dùng cho từ vựng, ví dụ, chép chính tả, tra từ), và chọn đích danh giọng nam / giọng nữ trong danh sách giọng của máy, có nút Nghe thử. Hội thoại vẫn đọc đúng vai nam/nữ. Tốc độ đọc được nhớ lại (mặc định 0.9x trên Android).
+
+App Android: có mạng thì dùng giọng chất lượng cao của Google, mất mạng tự chuyển sang giọng trong máy; nhắc học hằng ngày (không báo nếu hôm đó đã học).
+
 ## AI miễn phí
 
 `functions/api/ai.js` chạy Workers AI trên tài khoản Cloudflare của bạn (binding `AI`), giới hạn 40 lượt/ngày (đếm trong KV) để nằm trong hạn mức miễn phí. Dùng cho: giải thích câu sai, chấm & sửa Writing/Speaking khi không nhập API key Claude. Cập nhật lên mạng bằng `Cap nhat web.cmd`.
